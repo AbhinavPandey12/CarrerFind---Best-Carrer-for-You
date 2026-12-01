@@ -2,6 +2,7 @@ const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const { allCareers } = require('./data');
 const videosData = require('./data/videosData');
+const { seedAnalytics } = require('./seedAnalytics');
 
 const prisma = new PrismaClient();
 
@@ -22,18 +23,20 @@ async function main() {
   await prisma.user.deleteMany({});
 
   const passwordHash = await bcrypt.hash('password123', 10);
+  const adminPasswordHash = await bcrypt.hash('CarrerFind', 10);
 
   // 2. Create Admin and Student Users
   const adminUser = await prisma.user.create({
     data: {
-      email: 'admin@careerfind.com',
-      passwordHash,
-      name: 'Sarah Miller',
+      email: 'abhinavpandey@gmail.com',
+      username: 'abhinavpandey@gmail.com',
+      passwordHash: adminPasswordHash,
+      name: 'Abhinav Pandey',
       role: 'ADMIN',
-      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
-      headline: 'Platform Director & Head of Trust & Safety',
-      bio: 'Overseeing education partnerships, mentor credential verification, and student career outcomes at CareerFind.',
-      location: 'San Francisco, CA',
+      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+      headline: 'Platform Administrator',
+      bio: 'Overseeing platform analytics, verification, monitoring, and maintenance at CareerFind.',
+      location: 'India',
     },
   });
 
@@ -666,6 +669,8 @@ async function main() {
       },
     });
   }
+
+  await seedAnalytics({ force: true });
 
   console.log('✅ Seeding completed successfully with all professions and curated assets!');
 }

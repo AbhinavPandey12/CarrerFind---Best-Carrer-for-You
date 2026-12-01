@@ -1,9 +1,16 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import CareerCard from '@/components/CareerCard';
 import HomeClientSections from './HomeClientSections';
 import { logger, formatError } from '@/lib/logger';
+import {
+  buildMetadata,
+  buildWebPageSchema,
+  buildFaqSchema,
+  DEFAULT_DESCRIPTION,
+} from '@/lib/seo';
 import {
   Compass,
   Sparkles,
@@ -23,6 +30,43 @@ import {
 const log = logger('Page:Home');
 
 export const revalidate = 0;
+
+export const metadata: Metadata = buildMetadata({
+  title: 'CareerFind | Discover Careers & Experience Real Job Shadowing',
+  description: DEFAULT_DESCRIPTION,
+  path: '/',
+  keywords: [
+    'career discovery platform',
+    'job shadowing',
+    'day in the life career videos',
+    'career assessment',
+    'salary benchmarks',
+    'verified industry mentors',
+  ],
+});
+
+const HOME_FAQS = [
+  {
+    question: 'What is CareerFind and how does it help students and career switchers?',
+    answer:
+      'CareerFind is a career discovery and job shadowing platform that helps students and professionals explore careers through a multi-dimensional assessment, Day in the Life video documentaries, side-by-side career comparisons, and 1-on-1 job shadowing with verified industry mentors.',
+  },
+  {
+    question: 'How does 1-on-1 job shadowing on CareerFind work?',
+    answer:
+      'After signing in as a student, professional, or mentor, users can browse verified industry hosts by field, format (virtual or in-person), and availability slots to observe real standups, technical reviews, and daily workflows.',
+  },
+  {
+    question: 'What information is included in each CareerFind career profile?',
+    answer:
+      'Every career profile includes an overview, chronological Day in the Life timeline, entry-to-senior salary ranges, work-life balance and technical complexity ratings, required education, technical and soft skills, tools, progression roadmaps, and related mentors.',
+  },
+  {
+    question: 'Can I compare multiple careers side by side on CareerFind?',
+    answer:
+      'Yes. The Career Comparison Tool lets you evaluate 2 to 4 professions simultaneously across compensation trajectories, learning difficulty, math rigor, work pressure, work-life balance, remote flexibility, and future demand.',
+  },
+];
 
 export default async function HomePage() {
   let featuredCareers: any[] = [];
@@ -70,8 +114,23 @@ export default async function HomePage() {
     // Fallbacks remain empty arrays so the page renders gracefully
   }
 
+  const homeWebPageSchema = buildWebPageSchema({
+    title: 'CareerFind | Discover Careers & Experience Real Job Shadowing',
+    description: DEFAULT_DESCRIPTION,
+    path: '/',
+  });
+  const homeFaqSchema = buildFaqSchema(HOME_FAQS);
+
   return (
     <div className="flex flex-col min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeWebPageSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqSchema) }}
+      />
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-32">
         {/* Glow Background blobs */}

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import CareerCard from '@/components/CareerCard';
-import { track, trackError } from '@/lib/telemetry';
+import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import {
   Compass,
   Search,
@@ -202,7 +202,14 @@ function CareersContent() {
             return (
               <button
                 key={cat}
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  trackTabClick(
+                    `careers_cat_${cat.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+                    `Careers Filter: ${cat}`,
+                    { tabCategory: 'discovery_filter', route: '/careers' },
+                  );
+                }}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isSelected
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'

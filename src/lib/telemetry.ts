@@ -1,21 +1,8 @@
 /**
  * @module telemetry
- * Lightweight client-side telemetry for CareerFind.
- *
- * Usage (client components only):
- *   import { track, trackError, measure } from '@/lib/telemetry';
- *
- *   // Track a named event with optional properties
- *   track('assessment_started', { totalSteps: 20 });
- *
- *   // Track an error with context
- *   trackError(err, { component: 'BookingModal', mentorId: '...' });
- *
- *   // Measure async operation duration
- *   const result = await measure('fetch_careers', () => fetchCareers());
- *
- * To wire up a real analytics provider (PostHog, Mixpanel, Amplitude, etc.)
- * replace the `dispatch()` function below — no call sites need to change.
+ * Client-side telemetry and behavioral analytics for CareerFind.
+ * Persists tab clicks, session retention heartbeats, and error diagnostics
+ * to `/api/analytics/track` while keeping call sites lightweight.
  */
 
 export interface TelemetryEvent {
@@ -24,33 +11,55 @@ export interface TelemetryEvent {
   timestamp: string;
 }
 
-/** Core dispatch — swap for your analytics provider. */
+const SESSION_STORAGE_KEY = 'careerfind_session_token';
+
+/** Retrieve or generate a per-tab-session identifier for retention & duration tracking. */
+export function getSessionToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    let token = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!token) {
+      token =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `cf_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+    }
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+function postAnalytics(payload: Record<string, unknown>, useBeacon = false): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const body = JSON.stringify(payload);
+    if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([body], { type: 'application/json' });
+      navigator.sendBeacon('/api/analytics/track', blob);
+      return;
+    }
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: true,
+    }).catch(() => {
+      // Swallow analytics network errors so UX is never disrupted
+    });
+  } catch {
+    // Ignore restricted environments
+  }
+}
+
+/** Core dispatch — logs in dev and bridges to analytics providers if configured. */
 function dispatch(entry: TelemetryEvent): void {
-  // Guard: only run in browser
   if (typeof window === 'undefined') return;
 
   if (process.env.NODE_ENV === 'development') {
-    // Log events clearly during development for easy inspection
-    console.info(
-      `[Telemetry] ${entry.event}`,
-      entry.properties ?? {},
-    );
+    console.info(`[Telemetry] ${entry.event}`, entry.properties ?? {});
   }
-
-  // ── PostHog example ──────────────────────────────────────────────
-  // if (window.posthog) {
-  //   window.posthog.capture(entry.event, entry.properties);
-  // }
-
-  // ── Mixpanel example ─────────────────────────────────────────────
-  // if (window.mixpanel) {
-  //   window.mixpanel.track(entry.event, entry.properties);
-  // }
-
-  // ── Datadog RUM example ──────────────────────────────────────────
-  // if (window.DD_RUM) {
-  //   window.DD_RUM.addAction(entry.event, entry.properties);
-  // }
 }
 
 /**
@@ -62,8 +71,56 @@ export function track(event: string, properties?: Record<string, unknown>): void
 }
 
 /**
+ * Track a tab click in the database for Admin analytics (Students vs Host/Mentors).
+ */
+export function trackTabClick(
+  tabKey: string,
+  tabLabel: string,
+  options?: { tabCategory?: string; route?: string },
+): void {
+  if (typeof window === 'undefined') return;
+  const route = options?.route || window.location.pathname || '/';
+  const tabCategory = options?.tabCategory || 'navigation';
+  const sessionToken = getSessionToken();
+
+  track('tab_clicked', { tabKey, tabLabel, tabCategory, route });
+  postAnalytics({
+    type: 'tab_click',
+    sessionToken,
+    tabKey,
+    tabLabel,
+    tabCategory,
+    route,
+  });
+}
+
+/**
+ * Send a session retention heartbeat or page-view ping.
+ */
+export function sendRetentionHeartbeat(options: {
+  type: 'session_start' | 'session_heartbeat' | 'page_view';
+  route?: string;
+  durationDeltaSec?: number;
+  useBeacon?: boolean;
+}): void {
+  if (typeof window === 'undefined') return;
+  const sessionToken = getSessionToken();
+  if (!sessionToken) return;
+
+  postAnalytics(
+    {
+      type: options.type,
+      sessionToken,
+      route: options.route || window.location.pathname || '/',
+      durationDeltaSec: options.durationDeltaSec ?? 0,
+    },
+    Boolean(options.useBeacon),
+  );
+}
+
+/**
  * Track an error with optional context. Normalises Error objects
- * and plain strings into a consistent structure.
+ * and plain strings into a consistent structure, and forwards to SystemLog.
  */
 export function trackError(
   err: unknown,
@@ -81,14 +138,26 @@ export function trackError(
     },
     timestamp: new Date().toISOString(),
   });
+
+  if (typeof window !== 'undefined') {
+    const source = String(context?.component || context?.source || 'ClientApp');
+    // Avoid recursive logging if the analytics endpoint itself errors
+    if (source !== 'Analytics') {
+      postAnalytics({
+        type: 'error',
+        sessionToken: getSessionToken(),
+        source,
+        message,
+        route: window.location.pathname || '/',
+        metadata: context,
+      });
+    }
+  }
 }
 
 /**
  * Measure the wall-clock duration of an async operation and emit
  * a telemetry event with the elapsed milliseconds.
- *
- * @example
- *   const careers = await measure('api_fetch_careers', () => fetchCareers());
  */
 export async function measure<T>(
   label: string,

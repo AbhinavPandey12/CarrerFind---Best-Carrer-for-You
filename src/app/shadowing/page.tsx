@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import BookingModal from '@/components/BookingModal';
-import { track, trackError } from '@/lib/telemetry';
+import ShadowingAuthGate from '@/components/ShadowingAuthGate';
+import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import {
   Users,
   Search,
@@ -24,10 +25,28 @@ import {
 import Link from 'next/link';
 
 export default function JobShadowingPage() {
+  const [authUser, setAuthUser] = useState<any | null>(null);
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [mentors, setMentors] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [selectedMentor, setSelectedMentor] = useState<any | null>(null);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      const data = await res.json();
+      setAuthUser(data.user ?? null);
+    } catch {
+      setAuthUser(null);
+    } finally {
+      setAuthChecked(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -78,8 +97,27 @@ export default function JobShadowingPage() {
   };
 
   useEffect(() => {
-    fetchMentors();
-  }, [selectedIndustry, selectedMode, selectedPricing, searchTerm]);
+    if (authChecked && authUser) {
+      fetchMentors();
+    }
+  }, [authChecked, authUser, selectedIndustry, selectedMode, selectedPricing, searchTerm]);
+
+  if (!authChecked) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 animate-pulse space-y-6">
+        <div className="h-40 rounded-3xl bg-slate-900/60 border border-slate-800" />
+        <div className="h-64 rounded-3xl bg-slate-900/60 border border-slate-800" />
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+        <ShadowingAuthGate redirectTo="/shadowing" onAuthenticated={checkAuth} />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
@@ -178,7 +216,14 @@ export default function JobShadowingPage() {
             return (
               <button
                 key={ind}
-                onClick={() => setSelectedIndustry(ind)}
+                onClick={() => {
+                  setSelectedIndustry(ind);
+                  trackTabClick(
+                    `shadowing_ind_${ind.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+                    `Shadowing Filter: ${ind}`,
+                    { tabCategory: 'discovery_filter', route: '/shadowing' },
+                  );
+                }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isSelected
                     ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'

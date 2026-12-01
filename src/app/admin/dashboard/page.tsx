@@ -1,48 +1,113 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { track, trackError } from '@/lib/telemetry';
+import AdminUserAnalyticsTab, { formatDuration } from '@/components/admin/AdminUserAnalyticsTab';
+import AdminUserDirectoryTab from '@/components/admin/AdminUserDirectoryTab';
+import AdminMonitoringTab from '@/components/admin/AdminMonitoringTab';
 import {
-  ShieldAlert,
   ShieldCheck,
-  Users,
   CheckCircle2,
   XCircle,
   AlertTriangle,
   Calendar,
-  Video,
-  FileText,
   Activity,
-  Search,
   ExternalLink,
-  MessageSquare,
+  BarChart3,
+  Users,
+  Server,
+  Lock,
+  LogIn,
 } from 'lucide-react';
+
+type AdminTab =
+  | 'analytics'
+  | 'users'
+  | 'monitoring'
+  | 'verification'
+  | 'bookings'
+  | 'reports';
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState<any | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [actionLoading, setActionLoading] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'verification' | 'bookings' | 'reports'>('verification');
+  const [analytics, setAnalytics] = useState<any | null>(null);
+  const [monitoring, setMonitoring] = useState<any | null>(null);
 
-  const fetchOverview = async () => {
+  const [loading, setLoading] = useState<boolean>(true);
+  const [analyticsLoading, setAnalyticsLoading] = useState<boolean>(true);
+  const [monitoringLoading, setMonitoringLoading] = useState<boolean>(true);
+  const [actionLoading, setActionLoading] = useState<boolean>(false);
+
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+  const [range, setRange] = useState<string>('30d');
+  const [category, setCategory] = useState<string>('all');
+  const [maintenanceNotice, setMaintenanceNotice] = useState<string | null>(null);
+
+  const fetchOverview = useCallback(async () => {
     try {
       setLoading(true);
       const res = await fetch('/api/admin/overview');
+      if (res.status === 401 || res.status === 403) {
+        const errJson = await res.json().catch(() => ({}));
+        setAuthError(errJson.error || 'Admin access is required to view this dashboard.');
+        setData(null);
+        return;
+      }
+      setAuthError(null);
       const json = await res.json();
       setData(json);
-      track('admin_dashboard_viewed', { totalUsers: json.kpis?.totalUsers, pendingVerifications: json.kpis?.pendingVerifications });
+      track('admin_dashboard_viewed', {
+        totalUsers: json.kpis?.totalUsers,
+        pendingVerifications: json.kpis?.pendingVerifications,
+      });
     } catch (e: any) {
       trackError(e, { component: 'AdminDashboardPage', action: 'fetchOverview' });
       console.error(e);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const fetchAnalytics = useCallback(async (targetRange: string, targetCat: string) => {
+    try {
+      setAnalyticsLoading(true);
+      const res = await fetch(
+        `/api/admin/analytics?range=${encodeURIComponent(targetRange)}&category=${encodeURIComponent(targetCat)}`,
+      );
+      if (res.status === 401 || res.status === 403) return;
+      const json = await res.json();
+      setAnalytics(json);
+    } catch (e: any) {
+      trackError(e, { component: 'AdminDashboardPage', action: 'fetchAnalytics' });
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, []);
+
+  const fetchMonitoring = useCallback(async () => {
+    try {
+      setMonitoringLoading(true);
+      const res = await fetch('/api/admin/monitoring');
+      if (res.status === 401 || res.status === 403) return;
+      const json = await res.json();
+      setMonitoring(json);
+    } catch (e: any) {
+      trackError(e, { component: 'AdminDashboardPage', action: 'fetchMonitoring' });
+    } finally {
+      setMonitoringLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchOverview();
-  }, []);
+    fetchMonitoring();
+  }, [fetchOverview, fetchMonitoring]);
+
+  useEffect(() => {
+    fetchAnalytics(range, category);
+  }, [range, category, fetchAnalytics]);
 
   const handleVerifyMentor = async (mentorProfileId: string, status: 'APPROVED' | 'REJECTED') => {
     try {
@@ -53,11 +118,15 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           mentorProfileId,
           status,
-          notes: status === 'APPROVED' ? 'Corporate identity & credentials confirmed.' : 'Insufficient verification documentation.',
+          notes:
+            status === 'APPROVED'
+              ? 'Corporate identity & credentials confirmed.'
+              : 'Insufficient verification documentation.',
         }),
       });
       track('admin_mentor_verified', { mentorProfileId, status });
       fetchOverview();
+      fetchMonitoring();
     } catch (e: any) {
       trackError(e, { component: 'AdminDashboardPage', action: 'verifyMentor', mentorProfileId, status });
       console.error(e);
@@ -72,10 +141,15 @@ export default function AdminDashboardPage() {
       await fetch('/api/admin/reports', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reportId, status, adminNotes: 'Reviewed and addressed by Trust & Safety team.' }),
+        body: JSON.stringify({
+          reportId,
+          status,
+          adminNotes: 'Reviewed and addressed by Trust & Safety team.',
+        }),
       });
       track('admin_report_resolved', { reportId, status });
       fetchOverview();
+      fetchMonitoring();
     } catch (e: any) {
       trackError(e, { component: 'AdminDashboardPage', action: 'resolveReport', reportId, status });
       console.error(e);
@@ -84,7 +158,27 @@ export default function AdminDashboardPage() {
     }
   };
 
-  if (loading) {
+  const handleMaintenanceAction = async (action: string, logId?: string) => {
+    try {
+      setMaintenanceNotice(null);
+      const res = await fetch('/api/admin/monitoring', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, logId }),
+      });
+      const json = await res.json();
+      if (json.message) {
+        setMaintenanceNotice(json.message);
+      } else if (action === 'resolve_log') {
+        setMaintenanceNotice('Diagnostic log marked as resolved.');
+      }
+      await Promise.all([fetchMonitoring(), fetchOverview()]);
+    } catch (e: any) {
+      trackError(e, { component: 'AdminDashboardPage', action: 'maintenanceAction' });
+    }
+  };
+
+  if (loading && !data && !authError) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 animate-pulse space-y-6">
         <div className="h-44 rounded-3xl bg-slate-900/60 border border-slate-800" />
@@ -93,38 +187,110 @@ export default function AdminDashboardPage() {
     );
   }
 
+  if (authError) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20">
+        <div className="rounded-3xl glass-panel p-8 sm:p-10 border border-amber-500/30 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              Protected Admin Route
+            </span>
+            <h1 className="text-2xl font-extrabold text-white">Admin Access Required</h1>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+              {authError} Please sign in using your Administrator credentials to access this portal.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/auth/login"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>Sign In as Admin</span>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+            >
+              <span>Return Home</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const { kpis, pendingMentors = [], recentBookings = [], reports = [] } = data || {};
+  const studentRet = analytics?.retention?.student;
+  const mentorRet = analytics?.retention?.mentor;
+  const healthStatus = monitoring?.health?.status || 'HEALTHY';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
       {/* Top Banner & Platform KPIs */}
       <div className="rounded-2xl sm:rounded-3xl glass-panel p-5 sm:p-8 md:p-10 border border-slate-800 bg-gradient-to-r from-amber-950/40 via-indigo-950/20 to-slate-900">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                 Platform Administration
               </span>
-              <span className="text-xs text-slate-400">Trust, Verification & Moderation Oversight</span>
+              <span className="text-xs text-slate-400">
+                User Analytics, Retention, Trust & Website Maintenance
+              </span>
             </div>
             <h1 className="text-xl sm:text-3xl font-extrabold text-white">
               Executive Admin Control Center
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-3 py-1.5 rounded-xl font-medium self-start sm:self-auto">
+          <div
+            className={`flex items-center gap-2 text-xs px-3 py-1.5 rounded-xl font-medium self-start sm:self-auto border ${
+              healthStatus === 'HEALTHY'
+                ? 'text-emerald-400 bg-emerald-950/40 border-emerald-500/30'
+                : healthStatus === 'ATTENTION'
+                ? 'text-amber-300 bg-amber-950/40 border-amber-500/30'
+                : 'text-rose-300 bg-rose-950/40 border-rose-500/30'
+            }`}
+          >
             <Activity className="w-4 h-4" />
-            <span>Platform Status: Healthy (99.98% uptime)</span>
+            <span>
+              System: {healthStatus} ({monitoring?.health?.dbLatencyMs ?? '—'}ms DB)
+            </span>
           </div>
         </div>
 
         {/* KPI Cards Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 pt-6 border-t border-slate-800/80">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 pt-6 border-t border-slate-800/80">
           <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-900/70 border border-slate-800">
             <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Users</span>
             <span className="text-lg sm:text-2xl font-extrabold text-white">{kpis?.totalUsers || 0}</span>
             <span className="text-[10px] text-slate-400 block mt-0.5">
               {kpis?.totalStudents || 0} Students • {kpis?.totalMentors || 0} Hosts
+            </span>
+          </div>
+
+          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-900/70 border border-slate-800">
+            <span className="text-[10px] font-bold uppercase text-slate-400 block">Tracked Tab Clicks</span>
+            <span className="text-lg sm:text-2xl font-extrabold text-indigo-400">
+              {analytics?.summary?.totalClicks ?? kpis?.totalTabClicks ?? 0}
+            </span>
+            <span className="text-[10px] text-slate-400 block mt-0.5">
+              {analytics?.summary?.totalStudentClicks ?? 0} Stu • {analytics?.summary?.totalMentorClicks ?? 0} Host
+            </span>
+          </div>
+
+          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-900/70 border border-slate-800">
+            <span className="text-[10px] font-bold uppercase text-slate-400 block">Avg Retention Span</span>
+            <span className="text-lg sm:text-2xl font-extrabold text-emerald-400">
+              {studentRet ? `${studentRet.avgRetentionPeriodDays}d` : '—'} /{' '}
+              {mentorRet ? `${mentorRet.avgRetentionPeriodDays}d` : '—'}
+            </span>
+            <span className="text-[10px] text-slate-400 block mt-0.5">
+              Stu ({formatDuration(studentRet?.avgSessionDurationSec)}) • Host ({formatDuration(mentorRet?.avgSessionDurationSec)})
             </span>
           </div>
 
@@ -136,22 +302,56 @@ export default function AdminDashboardPage() {
             <span className="text-[10px] text-amber-300/80 block mt-0.5">Requires Host Review</span>
           </div>
 
-          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-900/70 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">Job Shadow Bookings</span>
-            <span className="text-lg sm:text-2xl font-extrabold text-emerald-400">{kpis?.totalBookings || 0}</span>
-            <span className="text-[10px] text-slate-400 block mt-0.5">Zero Double-Bookings</span>
-          </div>
-
-          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-900/70 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">Curated Video Library</span>
-            <span className="text-lg sm:text-2xl font-extrabold text-purple-400">{kpis?.totalVideos || 0}</span>
-            <span className="text-[10px] text-slate-400 block mt-0.5">100% Verified Embeds</span>
+          <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-900/70 border border-slate-800 col-span-2 lg:col-span-1">
+            <span className="text-[10px] font-bold uppercase text-slate-400 block">Errors & Reports</span>
+            <span className="text-lg sm:text-2xl font-extrabold text-rose-400">
+              {(kpis?.unresolvedErrors || 0) + (kpis?.openReports || 0)} Open
+            </span>
+            <span className="text-[10px] text-slate-400 block mt-0.5">
+              {kpis?.unresolvedErrors || 0} Errors • {kpis?.openReports || 0} Safety Reports
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto scrollbar-none">
+      {/* Navigation Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-800 pb-3 overflow-x-auto scrollbar-none">
+        <button
+          onClick={() => setActiveTab('analytics')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+            activeTab === 'analytics'
+              ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span>User Analytics & Tab Clicks</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('users')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+            activeTab === 'users'
+              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>User Directory & Retention ({analytics?.userDirectory?.length || kpis?.totalUsers || 0})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('monitoring')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+            activeTab === 'monitoring'
+              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Server className="w-3.5 h-3.5" />
+          <span>Monitoring & Maintenance</span>
+        </button>
+
         <button
           onClick={() => setActiveTab('verification')}
           className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
@@ -160,7 +360,7 @@ export default function AdminDashboardPage() {
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          Mentor Verification Queue ({pendingMentors.length})
+          Mentor Verification ({pendingMentors.length})
         </button>
 
         <button
@@ -171,7 +371,7 @@ export default function AdminDashboardPage() {
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          Recent Platform Bookings ({recentBookings.length})
+          Shadow Bookings ({recentBookings.length})
         </button>
 
         <button
@@ -182,14 +382,45 @@ export default function AdminDashboardPage() {
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          Safety Reports & Moderation ({reports.length})
+          Safety Reports ({reports.length})
         </button>
       </div>
 
-      {/* TAB 1: Verification Queue */}
+      {/* TAB 1: User Analytics, Tab Clicks & Retention */}
+      {activeTab === 'analytics' && (
+        <AdminUserAnalyticsTab
+          analytics={analytics}
+          loading={analyticsLoading}
+          range={range}
+          category={category}
+          onRangeChange={setRange}
+          onCategoryChange={setCategory}
+        />
+      )}
+
+      {/* TAB 2: User Directory & Individual Retention */}
+      {activeTab === 'users' && (
+        <AdminUserDirectoryTab
+          users={analytics?.userDirectory || []}
+          loading={analyticsLoading}
+        />
+      )}
+
+      {/* TAB 3: Website Monitoring & Maintenance */}
+      {activeTab === 'monitoring' && (
+        <AdminMonitoringTab
+          monitoring={monitoring}
+          loading={monitoringLoading}
+          onRefresh={fetchMonitoring}
+          onMaintenanceAction={handleMaintenanceAction}
+          actionNotice={maintenanceNotice}
+        />
+      )}
+
+      {/* TAB 4: Verification Queue */}
       {activeTab === 'verification' && (
         <div className="rounded-3xl glass-panel p-6 sm:p-8 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-amber-400" />
               Pending Professional Identity Verifications
@@ -212,7 +443,10 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex items-start gap-4">
                     <img
-                      src={m.user?.avatarUrl || 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80'}
+                      src={
+                        m.user?.avatarUrl ||
+                        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80'
+                      }
                       alt={m.user?.name}
                       className="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0"
                     />
@@ -225,7 +459,8 @@ export default function AdminDashboardPage() {
                         {m.title} @ <strong className="text-white">{m.company}</strong>
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        Industry: {m.industry} • Experience: {m.experienceYears} yrs • Location: {m.user?.location || 'Remote'}
+                        Industry: {m.industry} • Experience: {m.experienceYears} yrs • Location:{' '}
+                        {m.user?.location || 'Remote'}
                       </p>
                       {m.verificationNotes && (
                         <p className="text-xs text-amber-300/90 italic pt-1">
@@ -260,7 +495,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* TAB 2: Recent Bookings Oversight */}
+      {/* TAB 5: Recent Bookings Oversight */}
       {activeTab === 'bookings' && (
         <div className="rounded-3xl glass-panel p-6 sm:p-8 border border-slate-800 space-y-4">
           <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
@@ -316,7 +551,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* TAB 3: Reports & Moderation */}
+      {/* TAB 6: Reports & Moderation */}
       {activeTab === 'reports' && (
         <div className="rounded-3xl glass-panel p-6 sm:p-8 border border-slate-800 space-y-4">
           <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
@@ -325,42 +560,53 @@ export default function AdminDashboardPage() {
           </h2>
 
           <div className="space-y-3">
-            {reports.map((r: any) => (
-              <div
-                key={r.id}
-                className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold text-[10px]">
-                      {r.targetType}
-                    </span>
-                    <span className="font-semibold text-white">{r.targetName || r.targetId}</span>
-                  </div>
-                  <p className="text-slate-300">
-                    <strong>Reason:</strong> {r.reason}
-                  </p>
-                  <p className="text-slate-500 text-[11px]">
-                    Filed by {r.reporter?.name} ({r.reporter?.email})
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => handleResolveReport(r.id, 'RESOLVED')}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white"
-                  >
-                    Mark Resolved
-                  </button>
-                  <button
-                    onClick={() => handleResolveReport(r.id, 'DISMISSED')}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white"
-                  >
-                    Dismiss
-                  </button>
-                </div>
+            {reports.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-slate-900/40 border border-slate-800 text-center text-xs text-slate-400">
+                No safety or content reports filed.
               </div>
-            ))}
+            ) : (
+              reports.map((r: any) => (
+                <div
+                  key={r.id}
+                  className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold text-[10px]">
+                        {r.targetType}
+                      </span>
+                      <span className="font-semibold text-white">{r.targetName || r.targetId}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-semibold">
+                        {r.status}
+                      </span>
+                    </div>
+                    <p className="text-slate-300">
+                      <strong>Reason:</strong> {r.reason}
+                    </p>
+                    <p className="text-slate-500 text-[11px]">
+                      Filed by {r.reporter?.name} ({r.reporter?.email})
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      disabled={actionLoading}
+                      onClick={() => handleResolveReport(r.id, 'RESOLVED')}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white"
+                    >
+                      Mark Resolved
+                    </button>
+                    <button
+                      disabled={actionLoading}
+                      onClick={() => handleResolveReport(r.id, 'DISMISSED')}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

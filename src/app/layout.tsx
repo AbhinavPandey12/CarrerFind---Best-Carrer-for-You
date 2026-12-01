@@ -1,23 +1,92 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ChunkErrorRecovery from '@/components/ChunkErrorRecovery';
+import AnalyticsTracker from '@/components/AnalyticsTracker';
+import {
+  SITE_NAME,
+  SITE_URL,
+  DEFAULT_DESCRIPTION,
+  buildOrganizationSchema,
+  buildWebSiteSchema,
+  absoluteUrl,
+} from '@/lib/seo';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0b0f19' },
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+  ],
+};
 
 export const metadata: Metadata = {
-  title: 'CareerFind | Discover Careers & Experience Real Job Shadowing',
-  description:
-    'Don’t just choose a career—experience it before you commit. AI-driven career discovery, Day in the Life video documentaries, and 1-on-1 job shadowing with verified industry leaders.',
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: {
+    default: 'CareerFind | Discover Careers & Experience Real Job Shadowing',
+    template: '%s | CareerFind',
+  },
+  description: DEFAULT_DESCRIPTION,
   keywords: [
     'career discovery',
     'job shadowing',
     'day in the life',
     'career exploration',
+    'career assessment',
+    'salary comparison',
     'internship mentorship',
-    'AI engineer',
+    'AI engineer career',
     'forward deployed engineer',
-    'product manager',
+    'product manager career',
   ],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: 'Education & Career Discovery',
+  alternates: {
+    canonical: '/',
+  },
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+  },
+  manifest: '/manifest.webmanifest',
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    locale: 'en_US',
+    title: 'CareerFind | Discover Careers & Experience Real Job Shadowing',
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: absoluteUrl('/opengraph-image'),
+        width: 1200,
+        height: 630,
+        alt: 'CareerFind — Discover Careers & Experience Real Job Shadowing',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CareerFind | Discover Careers & Experience Real Job Shadowing',
+    description: DEFAULT_DESCRIPTION,
+    images: [absoluteUrl('/opengraph-image')],
+  },
 };
 
 export default function RootLayout({
@@ -25,9 +94,15 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const organizationSchema = buildOrganizationSchema();
+  const webSiteSchema = buildWebSiteSchema();
+
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://img.youtube.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.youtube.com" />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -46,7 +121,16 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteSchema) }}
+        />
         <ChunkErrorRecovery />
+        <AnalyticsTracker />
         <Navbar />
         <main className="flex-1 w-full">{children}</main>
         <Footer />

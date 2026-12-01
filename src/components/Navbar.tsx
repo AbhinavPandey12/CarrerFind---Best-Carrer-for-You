@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { track, trackError } from '@/lib/telemetry';
+import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import {
   Compass,
   Menu,
@@ -14,8 +14,11 @@ import {
   LayoutDashboard,
   Sun,
   Moon,
+  GraduationCap,
+  Briefcase,
+  ShieldCheck,
+  Calendar,
 } from 'lucide-react';
-import DemoSwitcher from './DemoSwitcher';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -142,11 +145,11 @@ export default function Navbar() {
 
   /* ─── Navigation links ──────────────────────────────────────── */
   const navLinks = [
-    { name: 'Explore Careers', href: '/careers' },
-    { name: 'Assessment', href: '/assessment' },
-    { name: 'Day in the Life', href: '/videos' },
-    { name: 'Job Shadowing', href: '/shadowing' },
-    { name: 'Compare', href: '/student/compare' },
+    { name: 'Explore Careers', href: '/careers', tabKey: 'nav_explore_careers' },
+    { name: 'Assessment', href: '/assessment', tabKey: 'nav_assessment' },
+    { name: 'Day in the Life', href: '/videos', tabKey: 'nav_day_in_life' },
+    { name: 'Job Shadowing', href: '/shadowing', tabKey: 'nav_job_shadowing' },
+    { name: 'Compare', href: '/student/compare', tabKey: 'nav_compare' },
   ];
 
   const getDashboardLink = () => {
@@ -162,6 +165,37 @@ export default function Navbar() {
     if (currentUser.role === 'ADMIN') return 'Admin Portal';
     return 'Dashboard';
   };
+
+  const getRoleMeta = () => {
+    if (currentUser?.role === 'MENTOR') {
+      return {
+        label: 'Mentor',
+        Icon: Briefcase,
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        iconBgClass: 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40',
+        buttonClass: 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30',
+      };
+    }
+    if (currentUser?.role === 'ADMIN') {
+      return {
+        label: 'Admin',
+        Icon: ShieldCheck,
+        badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        iconBgClass: 'bg-amber-600/20 text-amber-300 border-amber-500/40',
+        buttonClass: 'bg-amber-600 hover:bg-amber-500 shadow-amber-600/30',
+      };
+    }
+    return {
+      label: 'Student / Professional',
+      Icon: GraduationCap,
+      badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+      iconBgClass: 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40',
+      buttonClass: 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30',
+    };
+  };
+
+  const roleMeta = getRoleMeta();
+  const RoleIcon = roleMeta.Icon;
 
   /** Exact match for single-segment roots, prefix match for sub-pages */
   const isLinkActive = (href: string) => {
@@ -200,6 +234,7 @@ export default function Navbar() {
                     key={link.href}
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
+                    onClick={() => trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href })}
                     className={`px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       active
                         ? 'text-white bg-white/[0.08] font-semibold'
@@ -213,30 +248,32 @@ export default function Navbar() {
             </nav>
           </div>
 
-          {/* RIGHT: Desktop Actions (Demo Switcher, Dashboard, Profile/Auth) */}
+          {/* RIGHT: Desktop Actions (Dashboard, Profile/Auth) */}
           <div className="hidden lg:flex items-center gap-3 shrink-0">
-            {/* Quick Demo Persona Switcher */}
-            <DemoSwitcher
-              currentRole={currentUser?.role}
-              currentName={currentUser?.name}
-              onRoleChanged={fetchUser}
-            />
-
-            <div className="h-4 w-px bg-white/[0.1]" aria-hidden="true" />
-
             {/* User Profile or Sign In / Sign Up */}
             {currentUser ? (
               <div className="flex items-center gap-2.5">
                 {/* Direct Dashboard Link */}
                 <NextLink
                   href={getDashboardLink()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-600/30 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  onClick={() =>
+                    trackTabClick(
+                      currentUser.role === 'MENTOR'
+                        ? 'nav_mentor_portal'
+                        : currentUser.role === 'ADMIN'
+                        ? 'nav_admin_portal'
+                        : 'nav_student_dashboard',
+                      getDashboardLabel(),
+                      { tabCategory: 'portal', route: getDashboardLink() },
+                    )
+                  }
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-sm transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${roleMeta.buttonClass}`}
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
                   <span>{getDashboardLabel()}</span>
                 </NextLink>
 
-                {/* Profile Avatar with Dropdown */}
+                {/* Role-Based Profile Icon & Avatar Dropdown */}
                 <div className="relative" ref={dropdownRef}>
                   <button
                     ref={avatarBtnRef}
@@ -246,16 +283,12 @@ export default function Navbar() {
                     aria-label={`Account menu for ${currentUser.name}`}
                     className="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
                   >
-                    <img
-                      src={
-                        currentUser.avatarUrl ||
-                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
-                      }
-                      alt={currentUser.name}
-                      width={28}
-                      height={28}
-                      className="w-7 h-7 rounded-full object-cover border border-white/20"
-                    />
+                    <div
+                      className={`w-7 h-7 rounded-full border flex items-center justify-center ${roleMeta.iconBgClass}`}
+                      title={roleMeta.label}
+                    >
+                      <RoleIcon className="w-3.5 h-3.5" />
+                    </div>
                     <ChevronDown
                       className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
                         userDropdownOpen ? 'rotate-180' : ''
@@ -285,8 +318,9 @@ export default function Navbar() {
                           <p className="text-[11px] text-slate-400 truncate">
                             {currentUser.email}
                           </p>
-                          <span className="mt-1 inline-block text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                            {currentUser.role}
+                          <span className={`mt-1 inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${roleMeta.badgeClass}`}>
+                            <RoleIcon className="w-2.5 h-2.5" />
+                            {roleMeta.label}
                           </span>
                         </div>
 
@@ -306,11 +340,35 @@ export default function Navbar() {
                             <NextLink
                               href="/student/saved"
                               role="menuitem"
-                              onClick={() => setUserDropdownOpen(false)}
+                              onClick={() => {
+                                setUserDropdownOpen(false);
+                                trackTabClick('nav_saved_watchlist', 'Saved Careers & Watchlist', {
+                                  tabCategory: 'portal',
+                                  route: '/student/saved',
+                                });
+                              }}
                               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
                             >
                               <Bookmark className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>Saved Careers & Watchlist</span>
+                            </NextLink>
+                          )}
+
+                          {currentUser.role === 'MENTOR' && (
+                            <NextLink
+                              href="/mentor/availability"
+                              role="menuitem"
+                              onClick={() => {
+                                setUserDropdownOpen(false);
+                                trackTabClick('nav_mentor_availability', 'Manage Availability Slots', {
+                                  tabCategory: 'portal',
+                                  route: '/mentor/availability',
+                                });
+                              }}
+                              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+                            >
+                              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>Manage Availability Slots</span>
                             </NextLink>
                           )}
                         </div>
@@ -381,7 +439,7 @@ export default function Navbar() {
                   Log In
                 </NextLink>
                 <NextLink
-                  href="/auth/register"
+                  href="/auth/login?mode=signup"
                   className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-950 hover:bg-slate-200 transition-colors shadow-sm whitespace-nowrap"
                 >
                   Sign Up
@@ -392,11 +450,6 @@ export default function Navbar() {
 
           {/* RIGHT: Mobile Controls (< 1024px) */}
           <div className="flex items-center gap-2 lg:hidden">
-            <DemoSwitcher
-              currentRole={currentUser?.role}
-              currentName={currentUser?.name}
-              onRoleChanged={fetchUser}
-            />
             <button
               ref={hamburgerRef}
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -454,7 +507,10 @@ export default function Navbar() {
                       href={link.href}
                       role="listitem"
                       aria-current={active ? 'page' : undefined}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href });
+                      }}
                       className={`flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                         active
                           ? 'text-white bg-white/[0.08] font-semibold'
@@ -511,19 +567,14 @@ export default function Navbar() {
                 {currentUser ? (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={
-                          currentUser.avatarUrl ||
-                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80'
-                        }
-                        alt={currentUser.name}
-                        width={32}
-                        height={32}
-                        className="w-8 h-8 rounded-full object-cover shrink-0"
-                      />
+                      <div
+                        className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${roleMeta.iconBgClass}`}
+                      >
+                        <RoleIcon className="w-4 h-4" />
+                      </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-white truncate">{currentUser.name}</p>
-                        <p className="text-[10px] text-slate-400 capitalize">{currentUser.role?.toLowerCase()}</p>
+                        <p className="text-[10px] text-slate-400">{roleMeta.label}</p>
                       </div>
                     </div>
                     <button
@@ -544,7 +595,7 @@ export default function Navbar() {
                       Log In
                     </NextLink>
                     <NextLink
-                      href="/auth/register"
+                      href="/auth/login?mode=signup"
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex-1 text-center py-2.5 text-sm font-semibold text-slate-950 rounded-xl bg-white hover:bg-slate-100 transition-colors"
                     >

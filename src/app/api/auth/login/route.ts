@@ -17,30 +17,40 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { email, password } = body;
+    const { email, identifier, password } = body;
+    const loginId = String(email || identifier || '').trim().toLowerCase();
 
-    if (!email || !password) {
+    if (!loginId || !password) {
       log.warn('Login: missing email or password');
-      return NextResponse.json({ success: false, error: 'Email and password are required' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'Gmail / email and password are required' },
+        { status: 400 },
+      );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ email: loginId }, { username: loginId }],
+      },
     });
 
     if (!user) {
-      log.warn('Login: user not found', { email: email.toLowerCase() });
+      log.warn('Login: authentication failed (account not found)');
       return NextResponse.json({ success: false, error: 'Invalid email or password' }, { status: 401 });
     }
 
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    const isMatch = await bcrypt.compare(String(password), user.passwordHash);
     if (!isMatch) {
-      log.warn('Login: incorrect password', { userId: user.id, email: user.email });
+      log.warn('Login: authentication failed (password mismatch)', { userId: user.id, role: user.role });
       return NextResponse.json({ success: false, error: 'Invalid email or password' }, { status: 401 });
     }
 
     const cookieHeader = createSessionCookie(user);
-    log.info('Login: successful authentication', { userId: user.id, role: user.role, duration_ms: Date.now() - start });
+    log.info('Login: successful authentication', {
+      userId: user.id,
+      role: user.role,
+      duration_ms: Date.now() - start,
+    });
 
     const response = NextResponse.json({
       success: true,

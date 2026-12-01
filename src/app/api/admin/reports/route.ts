@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/adminAuth';
 import { logger, formatError } from '@/lib/logger';
 
 const log = logger('API:Admin:Reports');
@@ -7,6 +8,9 @@ const log = logger('API:Admin:Reports');
 export async function PATCH(req: Request) {
   const start = Date.now();
   try {
+    const { errorResponse } = await requireAdmin();
+    if (errorResponse) return errorResponse;
+
     let body: any;
     try {
       body = await req.json();

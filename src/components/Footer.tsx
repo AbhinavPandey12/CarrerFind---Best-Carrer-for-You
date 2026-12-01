@@ -79,7 +79,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/auth/register?role=MENTOR" className="hover:text-indigo-400 transition-colors">
+                <Link href="/auth/login?mode=signup&role=MENTOR" className="hover:text-indigo-400 transition-colors">
                   Become a Professional Mentor
                 </Link>
               </li>

@@ -6,6 +6,16 @@ import { logger, formatError } from '@/lib/logger';
 
 const log = logger('API:Auth:Register');
 
+function deriveNameFromEmail(email: string): string {
+  const local = email.split('@')[0] || 'User';
+  return (
+    local
+      .replace(/[._-]+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase()) || 'User'
+  );
+}
+
 export async function POST(req: Request) {
   const start = Date.now();
   try {
@@ -17,33 +27,63 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { name, email, password, role, headline, company, title, industry } = body;
+    const { email, password, role, name, headline, company, title, industry } = body;
 
-    if (!name || !email || !password) {
-      log.warn('Register: missing required fields', { hasName: !!name, hasEmail: !!email, hasPassword: !!password });
-      return NextResponse.json({ success: false, error: 'Name, email, and password are required' }, { status: 400 });
+    if (!email || !password) {
+      log.warn('Register: missing required fields', {
+        hasEmail: !!email,
+        hasPassword: !!password,
+      });
+      return NextResponse.json(
+        { success: false, error: 'Gmail / email and password are required' },
+        { status: 400 },
+      );
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!normalizedEmail.includes('@')) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter a valid Gmail or email address' },
+        { status: 400 },
+      );
+    }
+
+    if (String(password).length < 6) {
+      return NextResponse.json(
+        { success: false, error: 'Password must be at least 6 characters' },
+        { status: 400 },
+      );
     }
 
     const existing = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email: normalizedEmail },
     });
 
     if (existing) {
-      log.warn('Register: account with email already exists', { email: email.toLowerCase() });
-      return NextResponse.json({ success: false, error: 'An account with this email already exists' }, { status: 400 });
+      log.warn('Register: account already exists');
+      return NextResponse.json(
+        { success: false, error: 'An account with this email already exists. Please sign in.' },
+        { status: 400 },
+      );
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(String(password), 10);
+    // Only STUDENT or MENTOR can ever self-register
     const assignedRole = role === 'MENTOR' ? 'MENTOR' : 'STUDENT';
+    const displayName = name && String(name).trim() ? String(name).trim() : deriveNameFromEmail(normalizedEmail);
 
     const user = await prisma.user.create({
       data: {
-        name,
-        email: email.toLowerCase(),
+        name: displayName,
+        email: normalizedEmail,
         passwordHash,
         role: assignedRole,
-        headline: headline || (assignedRole === 'STUDENT' ? 'Aspiring Professional & Student' : `${title || 'Specialist'} at ${company || 'Industry'}`),
-        avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`,
+        headline:
+          headline ||
+          (assignedRole === 'STUDENT'
+            ? 'Student & Career Explorer'
+            : `${title || 'Industry Mentor'} at ${company || 'CareerFind Partner'}`),
+        avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`,
       },
     });
 
@@ -58,11 +98,11 @@ export async function POST(req: Request) {
       await prisma.mentorProfile.create({
         data: {
           userId: user.id,
-          company: company || 'Independent / Tech Firm',
-          title: title || 'Senior Professional',
+          company: company || 'Industry Partner',
+          title: title || 'Professional Mentor',
           industry: industry || 'Technology & Engineering',
           experienceYears: 4,
-          aboutDayInLife: 'Mentoring future talent and solving complex problems daily.',
+          aboutDayInLife: 'Mentoring aspiring professionals and hosting job shadowing sessions.',
           verificationStatus: 'PENDING',
           isVerified: false,
           offersVirtual: true,

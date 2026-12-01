@@ -505,7 +505,7 @@ export default function HomeClientSections({
             </p>
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                href="/auth/register?role=MENTOR"
+                href="/auth/login?mode=signup&role=MENTOR"
                 className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-xs sm:text-sm font-bold bg-white text-slate-950 hover:bg-slate-100 transition-all shadow-lg hover:scale-105"
               >
                 Become a Verified Mentor

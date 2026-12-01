@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
+import { track, trackError } from '@/lib/telemetry';
 import {
   Compass,
   Lock,
@@ -10,65 +12,74 @@ import {
   ArrowRight,
   GraduationCap,
   Briefcase,
-  ShieldCheck,
   AlertCircle,
+  Calendar,
 } from 'lucide-react';
 
-export default function LoginPage() {
+function safeRedirect(raw: string | null): string | undefined {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return undefined;
+  return raw;
+}
+
+function AuthForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = safeRedirect(searchParams.get('redirect'));
+  const reason = searchParams.get('reason');
+  const oauthError = searchParams.get('error');
+  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
+  const initialRole = searchParams.get('role') === 'MENTOR' ? 'MENTOR' : 'STUDENT';
+
+  const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
+  const [role, setRole] = useState<'STUDENT' | 'MENTOR'>(initialRole);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(
+    oauthError === 'admin_password_required'
+      ? 'Administrator accounts must sign in with email and password.'
+      : oauthError
+      ? 'Google sign-in could not be completed. Please try again.'
+      : null,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     try {
       setLoading(true);
-      const res = await fetch('/api/auth/login', {
+      const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
+      const payload =
+        mode === 'signup' ? { email, password, role } : { email, password };
+
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Login failed');
+        throw new Error(data.error || (mode === 'signup' ? 'Sign up failed' : 'Invalid email or password'));
       }
 
-      if (data.user?.role === 'MENTOR') {
-        router.push('/mentor/dashboard');
-      } else if (data.user?.role === 'ADMIN') {
+      track(mode === 'signup' ? 'user_registered' : 'user_logged_in', {
+        role: data.user?.role,
+      });
+
+      if (data.user?.role === 'ADMIN') {
         router.push('/admin/dashboard');
+      } else if (redirectParam) {
+        router.push(redirectParam);
+      } else if (data.user?.role === 'MENTOR') {
+        router.push('/mentor/dashboard');
       } else {
         router.push('/student/dashboard');
       }
       router.refresh();
     } catch (err: any) {
       setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemo = async (roleKey: string) => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/auth/demo-switch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: roleKey }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        if (roleKey === 'mentor') router.push('/mentor/dashboard');
-        else if (roleKey === 'admin') router.push('/admin/dashboard');
-        else router.push('/student/dashboard');
-        router.refresh();
-      }
-    } catch (e) {
-      console.error(e);
+      trackError(err, { component: 'LoginPage', action: mode });
     } finally {
       setLoading(false);
     }
@@ -85,46 +96,56 @@ export default function LoginPage() {
             </div>
             <span className="text-xl font-bold tracking-tight text-white">CareerFind</span>
           </Link>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Welcome Back</h1>
-          <p className="text-xs text-slate-400">Sign in to your student or mentor workspace</p>
+          <h1 className="text-2xl font-bold text-white tracking-tight">
+            {mode === 'signin' ? 'Sign In to CareerFind' : 'Create Your Account'}
+          </h1>
+          <p className="text-xs text-slate-400">
+            {mode === 'signin'
+              ? 'Sign in with your Gmail and password'
+              : 'Sign up as a Student / Professional or Mentor'}
+          </p>
         </div>
 
-        {/* 1-Click Quick Demo Login Shortcuts */}
-        <div className="p-4 rounded-2xl glass-panel border border-indigo-500/30 bg-indigo-950/20 space-y-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 block text-center">
-            Instant 1-Click Evaluator Demo Logins
-          </span>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('student')}
-              className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-indigo-500 text-center transition-all group"
-            >
-              <GraduationCap className="w-4 h-4 text-indigo-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[11px] font-bold text-white block">Student</span>
-              <span className="text-[9px] text-slate-400 block">Alex Chen</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('mentor')}
-              className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-center transition-all group"
-            >
-              <Briefcase className="w-4 h-4 text-emerald-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[11px] font-bold text-white block">Mentor</span>
-              <span className="text-[9px] text-slate-400 block">Dr. Priya</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('admin')}
-              className="p-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-center transition-all group"
-            >
-              <ShieldCheck className="w-4 h-4 text-amber-400 mx-auto mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-[11px] font-bold text-white block">Admin</span>
-              <span className="text-[9px] text-slate-400 block">Sarah Miller</span>
-            </button>
+        {reason === 'job-shadowing' && (
+          <div className="p-3.5 rounded-2xl glass-panel border border-emerald-500/30 bg-emerald-950/20 text-xs text-emerald-200 flex items-center gap-2.5">
+            <Calendar className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>
+              Please sign in or sign up as a <strong>Student / Professional</strong> or{' '}
+              <strong>Mentor</strong> to access Job Shadowing.
+            </span>
           </div>
+        )}
+
+        {/* Mode Toggle: Sign In vs Sign Up */}
+        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl glass-panel border border-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signin');
+              setErrorMsg(null);
+            }}
+            className={`py-2.5 px-4 rounded-xl text-xs font-semibold transition-all ${
+              mode === 'signin'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signup');
+              setErrorMsg(null);
+            }}
+            className={`py-2.5 px-4 rounded-xl text-xs font-semibold transition-all ${
+              mode === 'signup'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Sign Up
+          </button>
         </div>
 
         {/* Form Card */}
@@ -136,17 +157,68 @@ export default function LoginPage() {
             </div>
           )}
 
+          {mode === 'signup' && (
+            <div>
+              <span className="text-xs font-semibold text-slate-300 block mb-2">
+                Select Role
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setRole('STUDENT')}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
+                    role === 'STUDENT'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <GraduationCap className="w-4 h-4 text-indigo-400" />
+                  <span>Student / Professional</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole('MENTOR')}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
+                    role === 'MENTOR'
+                      ? 'bg-emerald-600/20 border-emerald-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Briefcase className="w-4 h-4 text-emerald-400" />
+                  <span>Mentor</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <GoogleSignInButton
+            defaultRole={role}
+            redirectTo={redirectParam}
+            label="Continue with Google"
+          />
+
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-slate-800" />
+            <span className="mx-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              or with gmail &amp; password
+            </span>
+            <div className="flex-grow border-t border-slate-800" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">Email Address</label>
+              <label className="text-xs font-semibold text-slate-300 block mb-1">
+                Gmail Address
+              </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex.chen@university.edu"
+                  placeholder="name@gmail.com"
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -159,9 +231,11 @@ export default function LoginPage() {
                 <input
                   type="password"
                   required
+                  minLength={mode === 'signup' ? 6 : undefined}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder={mode === 'signup' ? 'At least 6 characters' : '••••••••'}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -172,19 +246,66 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-1.5"
             >
-              <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
+              <span>
+                {loading
+                  ? mode === 'signup'
+                    ? 'Creating Account...'
+                    : 'Signing In...'
+                  : mode === 'signup'
+                  ? 'Sign Up'
+                  : 'Sign In'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <p className="text-center text-xs text-slate-400">
-            Don&apos;t have an account?{' '}
-            <Link href="/auth/register" className="text-indigo-400 font-semibold hover:underline">
-              Sign up
-            </Link>
+            {mode === 'signin' ? (
+              <>
+                New to CareerFind?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signup');
+                    setErrorMsg(null);
+                  }}
+                  className="text-indigo-400 font-semibold hover:underline"
+                >
+                  Sign up
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin');
+                    setErrorMsg(null);
+                  }}
+                  className="text-indigo-400 font-semibold hover:underline"
+                >
+                  Sign in
+                </button>
+              </>
+            )}
           </p>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[85vh] flex items-center justify-center text-slate-400 text-xs">
+          Loading sign in...
+        </div>
+      }
+    >
+      <AuthForm />
+    </Suspense>
   );
 }

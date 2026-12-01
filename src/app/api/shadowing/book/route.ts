@@ -8,19 +8,13 @@ const log = logger('API:Shadowing:Book');
 export async function POST(req: Request) {
   const start = Date.now();
   try {
-    let user = await getCurrentUser();
+    const user = await getCurrentUser();
     if (!user) {
-      // In demo mode or public evaluation, find the default student Alex Chen
-      const defaultStudent = await prisma.user.findFirst({
-        where: { role: 'STUDENT' },
-      });
-      if (defaultStudent) {
-        user = defaultStudent as any;
-        log.info('Booking: using default student fallback for unauthenticated demo user', { studentId: user?.id });
-      } else {
-        log.warn('Booking: unauthenticated attempt with no default student in DB');
-        return NextResponse.json({ error: 'Please log in to book a session.' }, { status: 401 });
-      }
+      log.warn('Booking: unauthenticated booking attempt');
+      return NextResponse.json(
+        { error: 'Please sign in as a Student, Professional, or Mentor to book a session.' },
+        { status: 401 },
+      );
     }
 
     let body: any;

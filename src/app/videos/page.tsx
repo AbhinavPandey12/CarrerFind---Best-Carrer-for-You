@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import VideoModal from '@/components/VideoModal';
-import { track, trackError } from '@/lib/telemetry';
+import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import {
   Video,
   Play,
@@ -214,7 +214,13 @@ export default function VideosPage() {
             return (
               <button
                 key={pl.id}
-                onClick={() => setSelectedPlaylist(pl.id)}
+                onClick={() => {
+                  setSelectedPlaylist(pl.id);
+                  trackTabClick(`videos_playlist_${pl.id}`, `Videos Playlist: ${pl.title}`, {
+                    tabCategory: 'discovery_filter',
+                    route: '/videos',
+                  });
+                }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isSelected
                     ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'

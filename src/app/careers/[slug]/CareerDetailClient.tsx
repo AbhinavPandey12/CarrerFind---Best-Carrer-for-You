@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import VideoModal from '@/components/VideoModal';
 import BookingModal from '@/components/BookingModal';
-import { track, trackError } from '@/lib/telemetry';
+import ShadowingAuthGate from '@/components/ShadowingAuthGate';
+import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import {
   Compass,
   ArrowLeft,
@@ -105,7 +106,25 @@ export default function CareerDetailClient({
 }: CareerDetailClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [authUser, setAuthUser] = useState<any | null>(null);
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
+
+  const checkAuth = async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      const data = await res.json();
+      setAuthUser(data.user ?? null);
+    } catch {
+      setAuthUser(null);
+    } finally {
+      setAuthChecked(true);
+    }
+  };
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
   const [selectedMentor, setSelectedMentor] = useState<any | null>(null);
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -188,7 +207,18 @@ export default function CareerDetailClient({
 
   const handleSwitchTab = (tab: TabType) => {
     setActiveTab(tab);
+    const tabLabels: Record<TabType, string> = {
+      overview: 'Career: Overview & Dossier',
+      'day-in-life': 'Career: A Day in the Life',
+      'job-shadowing': 'Career: Job Shadowing',
+      skills: 'Career: Skills & Roadmap',
+      compensation: 'Career: Compensation & Culture',
+    };
     track('career_tab_switched', { slug: career.slug, tab });
+    trackTabClick(`career_tab_${tab}`, tabLabels[tab], {
+      tabCategory: 'career_detail',
+      route: `/careers/${career.slug}?tab=${tab}`,
+    });
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       url.searchParams.set('tab', tab);
@@ -695,7 +725,16 @@ export default function CareerDetailClient({
       {/* ========================================================================= */}
       {/* TAB 3: JOB SHADOWING (1-ON-1 SESSIONS WITH VERIFIED MENTORS)             */}
       {/* ========================================================================= */}
-      {activeTab === 'job-shadowing' && (
+      {activeTab === 'job-shadowing' && !authChecked && (
+        <div className="h-64 rounded-3xl bg-slate-900/60 border border-slate-800 animate-pulse" />
+      )}
+      {activeTab === 'job-shadowing' && authChecked && !authUser && (
+        <ShadowingAuthGate
+          redirectTo={`/careers/${career.slug}?tab=job-shadowing`}
+          onAuthenticated={checkAuth}
+        />
+      )}
+      {activeTab === 'job-shadowing' && authChecked && authUser && (
         <div className="space-y-10 animate-in fade-in duration-200">
           {/* Header Banner */}
           <div className="rounded-3xl glass-panel p-6 sm:p-8 border border-emerald-500/30 bg-emerald-950/15 relative overflow-hidden">

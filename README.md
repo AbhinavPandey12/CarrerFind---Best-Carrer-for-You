@@ -63,10 +63,11 @@
     - [Database Backups & Disaster Recovery](#database-backups--disaster-recovery)
     - [TypeScript Compile-Time Verification](#typescript-compile-time-verification)
     - [Production Build Optimization & Cache Strategy](#production-build-optimization--cache-strategy)
-12. [Trust, Safety & In-Person Protocols](#-trust-safety--in-person-protocols)
-13. [Pre-Configured Demo Personas](#-pre-configured-demo-personas)
-14. [Complete Step-by-Step Local Setup & Execution Guide](#-complete-step-by-step-local-setup--execution-guide)
-15. [License](#-license)
+12. [Search Engine Optimization (SEO) & Answer Engine Optimization (AEO)](#-search-engine-optimization-seo--answer-engine-optimization-aeo)
+13. [Trust, Safety & In-Person Protocols](#-trust-safety--in-person-protocols)
+14. [Platform Roles: Student / Professional & Mentor](#-platform-roles-student--professional--mentor)
+15. [Complete Step-by-Step Local Setup & Execution Guide](#-complete-step-by-step-local-setup--execution-guide)
+16. [License](#-license)
 
 ---
 
@@ -713,6 +714,30 @@ npm run start
 
 ---
 
+## 🔍 Search Engine Optimization (SEO) & Answer Engine Optimization (AEO)
+
+CareerFind is engineered for organic search discoverability (Google, Bing) as well as AI answer and generative search engines (ChatGPT, Perplexity, Claude) without altering application UX or visual styling.
+
+### 1. Technical SEO & Crawlability
+- **Dynamic XML Sitemap ([`src/app/sitemap.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/sitemap.ts))**: Automatically indexes all public discovery routes (`/`, `/careers`, `/assessment`, `/videos`, `/student/compare`, `/shadowing`, `/about`) alongside all career dossier pages (`/careers/[slug]`) queried from SQLite via Prisma.
+- **Robots Directives ([`src/app/robots.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/robots.ts))**: Permits crawling of public career guides, tools, and `/llms.txt` while blocking private dashboards, authentication pages, and API routes (`/api/`, `/admin/`, `/student/dashboard`, `/student/saved`, `/mentor/`, `/auth/`).
+- **Canonical URLs & Metadata Base ([`src/lib/seo.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/lib/seo.ts), [`src/app/layout.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/layout.tsx))**: Configures `metadataBase` (from `NEXT_PUBLIC_SITE_URL` / `SITE_URL`), title templates (`%s | CareerFind`), self-referencing canonical URLs on every public route, and `noindex, nofollow` metadata wrappers on private/auth route segments.
+- **Compression, Image Formats & API Indexing Headers ([`next.config.mjs`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/next.config.mjs))**: Enables HTTP compression, disables `X-Powered-By`, configures AVIF/WebP image delivery with `remotePatterns`, adds `X-Content-Type-Options: nosniff` and `Referrer-Policy`, and sets `X-Robots-Tag: noindex, nofollow` on `/api/:path*`.
+- **Resource Preconnections**: Root layout `<head>` preconnects to `images.unsplash.com` and `img.youtube.com` and DNS-prefetches `www.youtube.com` to improve LCP.
+
+### 2. On-Page & Dynamic Route Metadata
+- **Dynamic Career Metadata (`generateMetadata` in [`src/app/careers/[slug]/page.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/careers/%5Bslug%5D/page.tsx))**: Generates unique `<title>`, `<meta name="description">`, keywords, canonical URLs, Open Graph (`article`), and Twitter/X Cards populated from each career's compensation range, typical work environment, and demand outlook.
+- **Route-Level Metadata Wrappers**: Dedicated `layout.tsx` metadata wrappers provide unique titles, descriptions, canonicals, and social previews for `/careers`, `/assessment`, `/videos`, `/student/compare`, and `/shadowing`, while enforcing `noindex, nofollow` on `/auth/*`, `/student/dashboard`, `/student/saved`, `/mentor/*`, and `/admin/dashboard`.
+- **Social Sharing & Manifest Assets**: Includes [`src/app/opengraph-image.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/opengraph-image.tsx) (`1200x630` dynamic OG card), [`src/app/icon.svg`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/icon.svg), and [`src/app/manifest.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/manifest.ts).
+
+### 3. Structured Data (Schema.org JSON-LD) & AEO / GEO
+- **Global Graph (`Organization` + `WebSite`)**: Embedded in [`src/app/layout.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/layout.tsx), including a `SearchAction` schema targeting `/careers?search={search_term_string}`.
+- **Homepage & About Schemas**: Injects `WebPage` / `AboutPage`, `BreadcrumbList`, and factual `FAQPage` schemas covering career matching, Day-in-the-Life documentaries, job shadowing, and Trust & Safety protocols.
+- **Career Dossier Rich Schemas**: Every `/careers/[slug]` page emits `Occupation` (with `MonetaryAmountDistribution` salary ranges, `educationRequirements`, `skills`, and `responsibilities`), `BreadcrumbList`, factual career `FAQPage`, and `VideoObject` schemas for linked documentaries.
+- **AI Answer Engine Index ([`src/app/llms.txt/route.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/llms.txt/route.ts))**: Exposes `/llms.txt` (`text/plain`) dynamically from Prisma with structured platform capabilities, canonical links, salary ranges, and demand outlooks for every career profile so LLM/answer engines can parse and cite CareerFind accurately.
+
+---
+
 ## 🛡️ Trust, Safety & In-Person Protocols
 
 1. **Host Verification Protocol**: Practitioners must verify professional identity and credentials before receiving verified status.
@@ -722,20 +747,35 @@ npm run start
 
 ---
 
-## 👥 Pre-Configured Demo Personas
+## 👥 Platform Roles: Student / Professional & Mentor
 
-CareerFind includes a 1-Click Role Switcher in the top navigation bar:
+CareerFind provides a unified **Sign In / Sign Up** experience at [`/auth/login`](http://localhost:3000/auth/login) (supporting **Gmail + Password** and **Continue with Google**; `/auth/register` redirects there automatically). After signing in, the navigation bar automatically assigns your role icon, portal link, and workspace tools based on your account role:
 
-| Persona | Name | Role & Title | Pre-Seeded Email | Password |
-| :--- | :--- | :--- | :--- | :--- |
-| 🎓 **Student** | **Alex Chen** | Undergraduate CS & CogSci @ UC Berkeley | `alex.chen@university.edu` | `password123` |
-| 💼 **AI Mentor** | **Dr. Priya Sharma** | Staff AI Engineer @ Google DeepMind | `priya.sharma@deepmind.com` | `password123` |
-| 💼 **FDE Mentor** | **Marcus Vance** | Lead Forward Deployed Engineer @ Palantir | `marcus.vance@palantir.com` | `password123` |
-| 💼 **Brand Mentor** | **Aarav Mehta** | Global Brand Director @ Unilever Ecosystem | `aarav.brand@unilever.com` | `password123` |
-| 💼 **Actor Mentor** | **Natasha Roy** | Screen Actor & Voice Artist @ Motion Pictures | `natasha.actor@cinema.com` | `password123` |
-| 💼 **Sports Coach**| **Vikram Rathore** | High-Performance Athletic Director | `vikram.coach@athletics.org` | `password123` |
-| 💼 **Railways Host**| **Rajeshwar Singh** | Principal Operations Director Retd. @ IRMS | `rajeshwar.irms@railways.gov.in` | `password123` |
-| 🛡️ **Platform Admin**| **Sarah Miller** | Head of Trust & Safety @ CareerFind | `admin@careerfind.com` | `password123` |
+### 1. Student / Professional (`STUDENT`)
+Designed for college students, graduates, and working professionals exploring career paths or transitions:
+- **Career Assessment & Matches (`/assessment`)**: Complete the 21-question assessment to receive archetype insights, visual analytics, and ranked suitability scores across all careers.
+- **Career Library & Comparison (`/careers`, `/student/compare`)**: Inspect detailed career dossiers and compare 2 to 4 professions side by side.
+- **Saved Portfolio & Watchlist (`/student/saved`)**: Bookmark target careers and Day-in-the-Life documentaries for quick access.
+- **Job Shadowing Booking (`/shadowing`)**: Sign in as a Student / Professional to browse verified industry hosts and book 1-on-1 virtual or in-person shadowing sessions.
+- **Student Hub (`/student/dashboard`)**: Track exploration progress, assessment recommendations, saved careers/videos, and upcoming or completed shadowing bookings.
+
+### 2. Mentor (`MENTOR`)
+Designed for verified industry practitioners and domain leaders who host learners for real-world job shadowing:
+- **Mentor Portal (`/mentor/dashboard`)**: View host ratings, review incoming student shadowing requests, approve or decline bookings, and record post-session feedback.
+- **Availability Management (`/mentor/availability`)**: Publish and manage virtual (`ONE_ON_ONE`, `WEBINAR`) or in-person (`IN_PERSON`, `SEMINAR`) shadowing time slots with meeting links, locations, and capacity controls.
+- **Verified Host Profile**: Appear in the Job Shadowing Marketplace and relevant `/careers/[slug]` **Job Shadowing** tabs once verified.
+
+### Sample Pre-Seeded Accounts (`password123`)
+
+| Role | Name | Title / Focus | Email |
+| :--- | :--- | :--- | :--- |
+| 🎓 **Student / Professional** | **Alex Chen** | Undergraduate CS & CogSci @ UC Berkeley | `alex.chen@university.edu` |
+| 💼 **Mentor** | **Dr. Priya Sharma** | Staff AI Engineer @ Google DeepMind | `priya.sharma@deepmind.com` |
+| 💼 **Mentor** | **Marcus Vance** | Lead Forward Deployed Engineer @ Palantir | `marcus.vance@palantir.com` |
+| 💼 **Mentor** | **Aarav Mehta** | Global Brand Director @ Unilever Ecosystem | `aarav.brand@unilever.com` |
+| 💼 **Mentor** | **Natasha Roy** | Screen Actor & Voice Artist @ Motion Pictures | `natasha.actor@cinema.com` |
+| 💼 **Mentor** | **Vikram Rathore** | High-Performance Athletic Director | `vikram.coach@athletics.org` |
+| 💼 **Mentor** | **Rajeshwar Singh** | Principal Operations Director Retd. @ IRMS | `rajeshwar.irms@railways.gov.in` |
 
 ---
 

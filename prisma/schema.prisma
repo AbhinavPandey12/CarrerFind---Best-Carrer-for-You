@@ -10,6 +10,7 @@ generator client {
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
+  username     String?   @unique
   passwordHash String
   name         String
   role         String    @default("STUDENT") // STUDENT, MENTOR, ADMIN
@@ -28,6 +29,8 @@ model User {
   savedCareers         SavedCareer[]
   bookmarkedVideos     BookmarkedVideo[]
   reportsFiled         PlatformReport[]
+  tabClickEvents       TabClickEvent[]
+  userSessions         UserSession[]
 }
 
 model StudentProfile {
@@ -217,4 +220,59 @@ model PlatformReport {
   adminNotes     String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model UserSession {
+  id           String          @id @default(cuid())
+  sessionToken String          @unique
+  userId       String?
+  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userRole     String          @default("GUEST") // STUDENT, MENTOR, ADMIN, GUEST
+  startedAt    DateTime        @default(now())
+  lastSeenAt   DateTime        @default(now())
+  durationSec  Int             @default(0)
+  pageViews    Int             @default(1)
+  tabClicks    Int             @default(0)
+  entryRoute   String?
+  lastRoute    String?
+  userAgent    String?
+  clickEvents  TabClickEvent[]
+
+  @@index([userRole, startedAt])
+  @@index([userId, startedAt])
+  @@index([lastSeenAt])
+}
+
+model TabClickEvent {
+  id          String       @id @default(cuid())
+  userId      String?
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userRole    String       @default("GUEST") // STUDENT, MENTOR, ADMIN, GUEST
+  tabKey      String
+  tabLabel    String
+  tabCategory String       @default("navigation") // navigation, career_detail, discovery_filter, portal
+  route       String
+  sessionId   String?
+  session     UserSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+
+  @@index([userRole, tabKey])
+  @@index([tabKey, createdAt])
+  @@index([createdAt])
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  level     String   @default("INFO") // INFO, WARN, ERROR
+  source    String
+  message   String
+  route     String?
+  userId    String?
+  userRole  String?
+  metadata  String?  // JSON string
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([level, resolved])
+  @@index([createdAt])
 }

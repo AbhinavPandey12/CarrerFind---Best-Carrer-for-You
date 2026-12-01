@@ -1,5 +1,12 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import {
+  buildMetadata,
+  buildWebPageSchema,
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+} from '@/lib/seo';
 import {
   Compass,
   ShieldCheck,
@@ -13,9 +20,60 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
+export const metadata: Metadata = buildMetadata({
+  title: 'About CareerFind & Job Shadowing Safety Standards',
+  description:
+    'Learn how CareerFind bridges academic study and real-world careers through mentor identity verification, in-person campus safety protocols, and student confidentiality standards.',
+  path: '/about',
+  keywords: [
+    'about CareerFind',
+    'job shadowing safety',
+    'mentor verification standards',
+    'career exploration ethics',
+  ],
+});
+
+const ABOUT_FAQS = [
+  {
+    question: 'How does CareerFind verify mentors and job shadowing hosts?',
+    answer:
+      'Every mentor undergoes corporate identity, professional license, or employer domain verification by CareerFind Trust & Safety administrators before publishing shadowing availability.',
+  },
+  {
+    question: 'What safety protocols apply to in-person job shadowing sessions?',
+    answer:
+      'In-person shadowing sessions take place solely in verified corporate offices, laboratories, or public coworking facilities with guest badge security and student confidentiality agreements.',
+  },
+];
+
 export default function AboutPage() {
+  const aboutPageSchema = buildWebPageSchema({
+    title: 'About CareerFind & Job Shadowing Safety Standards',
+    description:
+      'How CareerFind bridges theoretical education and real-world careers with verified job shadowing and safety standards.',
+    path: '/about',
+    type: 'AboutPage',
+  });
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'About & Safety Standards', path: '/about' },
+  ]);
+  const faqSchema = buildFaqSchema(ABOUT_FAQS);
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 space-y-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutPageSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
       {/* Hero */}
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-panel border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
