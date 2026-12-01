@@ -120,6 +120,21 @@ export default function Navbar() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [userDropdownOpen, mobileMenuOpen]);
 
+  useEffect(() => {
+    if (!userDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [userDropdownOpen]);
+
   /* Lock body scroll when mobile drawer is open */
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
@@ -298,18 +313,11 @@ export default function Navbar() {
 
                   {/* Dropdown menu */}
                   {userDropdownOpen && (
-                    <>
-                      {/* Transparent backdrop for outside-click dismissal */}
-                      <div
-                        className="fixed inset-0 z-40"
-                        aria-hidden="true"
-                        onClick={() => setUserDropdownOpen(false)}
-                      />
-                      <div
-                        role="menu"
-                        aria-label="User account menu"
-                        className="absolute right-0 top-full mt-2 w-56 rounded-xl glass-panel p-1.5 shadow-2xl z-50 border border-slate-700/80 bg-slate-900/95 backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-100"
-                      >
+                    <div
+                      role="menu"
+                      aria-label="User account menu"
+                      className="absolute right-0 top-full mt-2 w-56 rounded-xl glass-panel p-1.5 shadow-2xl z-50 border border-slate-700/80 bg-slate-900/95 backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-100"
+                    >
                         {/* User Identity Header */}
                         <div className="px-3 py-2 border-b border-white/[0.06]">
                           <p className="text-xs font-semibold text-white truncate">
@@ -417,7 +425,6 @@ export default function Navbar() {
                           </button>
                         </div>
                       </div>
-                    </>
                   )}
                 </div>
               </div>

@@ -32,10 +32,10 @@
    - [The 17 Archetype Profiles & Classification Scoring Matrix](#the-17-archetype-profiles--classification-scoring-matrix)
    - [Sub-Specialization Tiebreaker & Calibration Engine](#sub-specialization-tiebreaker--calibration-engine)
    - [Personal Characteristics Review Synthesis](#personal-characteristics-review-synthesis)
-   - [Suitability Analysis for All 95 Careers](#suitability-analysis-for-all-95-careers)
+   - [Suitability Analysis for All 100 Careers](#suitability-analysis-for-all-100-careers)
 6. [Core Application Modules](#-core-application-modules)
    - [Module 1: Interactive 21-Question Career Assessment & Visual Analytics Dashboard](#module-1-interactive-21-question-career-assessment--visual-analytics-dashboard)
-   - [Module 2: 95-Career Encyclopedia & 5-Tab Profile Experience](#module-2-95-career-encyclopedia--5-tab-profile-experience)
+   - [Module 2: 100-Career Encyclopedia & 5-Tab Profile Experience](#module-2-100-career-encyclopedia--5-tab-profile-experience)
    - [Module 3: "A Day in the Life" Workday Documentary Library](#module-3-a-day-in-the-life-workday-documentary-library)
    - [Module 4: Job Shadowing Marketplace & Conflict-Free Booking](#module-4-job-shadowing-marketplace--conflict-free-booking)
    - [Module 5: Student Hub & Progress Dashboard](#module-5-student-hub--progress-dashboard)
@@ -65,7 +65,7 @@
     - [Production Build Optimization & Cache Strategy](#production-build-optimization--cache-strategy)
 12. [Search Engine Optimization (SEO) & Answer Engine Optimization (AEO)](#-search-engine-optimization-seo--answer-engine-optimization-aeo)
 13. [Trust, Safety & In-Person Protocols](#-trust-safety--in-person-protocols)
-14. [Platform Roles: Student / Professional & Mentor](#-platform-roles-student--professional--mentor)
+14. [Platform Roles: Student / Professional, Host / Mentor & Admin](#-platform-roles-student--professional-host--mentor--admin)
 15. [Complete Step-by-Step Local Setup & Execution Guide](#-complete-step-by-step-local-setup--execution-guide)
 16. [License](#-license)
 
@@ -76,16 +76,16 @@
 **CareerFind** is a production-grade, full-stack career discovery, comparative evaluation, and experiential job shadowing platform engineered to eliminate costly guesswork from educational and professional decision-making. 
 
 Instead of forcing students and career switchers to rely on generic descriptions, CareerFind combines:
-- **An Explainable 21-Question Multi-Select Assessment Engine**: Evaluates cognitive aptitudes, technical vs. practical balance, work environment preferences, financial strategies, output mediums, lifestyle dealbreakers, and existing competencies against 95 careers.
+- **An Explainable 21-Question Multi-Select Assessment Engine**: Evaluates cognitive aptitudes, technical vs. practical balance, work environment preferences, financial strategies, output mediums, lifestyle dealbreakers, and existing competencies against 100 careers.
 - **Visual Analytics Dashboard**: Displays 4 interactive Recharts visualizations (Match Score Bar Chart, Skill Readiness Donut, Salary Trajectory Bars, Multi-Dimension Radar) directly on assessment results.
 - **Deep Personal Characteristics Review**: Synthesizes an individualized 8-attribute qualitative diagnostic highlighting strengths, work-style traits, professional inclinations, core drives, and situations to avoid.
-- **Complete Suitability Analysis for All 95 Careers**: Full ranking from #1 to #95 with fit categories (*Excellent Fit $\ge$ 85%*, *Good Fit $\ge$ 68%*, *Moderate Fit $\ge$ 48%*, *Low Fit*), skill gap breakdowns, and plain-English rationales.
+- **Complete Suitability Analysis for All 100 Careers**: Full ranking from #1 to #100 with fit categories (*Excellent Fit $\ge$ 85%*, *Good Fit $\ge$ 68%*, *Moderate Fit $\ge$ 48%*, *Low Fit*), skill gap breakdowns, and plain-English rationales.
 - **Side-by-Side Multi-Parameter Career Comparison**:
   - Detailed Entry-Level, Mid-Level, and Senior-Level salary ranges directly on top profession cards.
   - Interactive **Career Growth Progression** timelines showing sequential promotions, experience intervals, and role scopes.
   - Grouped **Salary Bands Comparison** bar charts.
   - **Top Skills Needed (Technical + Interpersonal)** with per-profession tag clouds and cross-career skill frequency distribution bar charts.
-- **Exhaustive 95-Profession Career Encyclopedia**: Spanning 13 industry domains (*Technology & AI, Business & Brand Management, Creative Arts & Cinema, Fashion & Modeling, Athletics & Sports Coaching, Law & Judiciary, Indian Sovereign Government & Civil Services, Railways & PSUs, Medicine, and Engineering*).
+- **Exhaustive 100-Profession Career Encyclopedia**: Spanning 14 modular datasets across industry domains (*Technology & AI, Business & Brand Management, Creative Arts & Cinema, Fashion & Modeling, Athletics & Sports Coaching, Law & Judiciary, Indian Sovereign Government & Civil Services, Railways & PSUs, Medicine, and Engineering*).
 - **High-Trust Job Shadowing Marketplace**: Facilitating virtual and on-site observation sessions with verified industry practitioners, protected by database transactions with collision detection to prevent double-booking.
 
 ---
@@ -126,7 +126,7 @@ graph TD
     subgraph DataPersistence["Persistence Layer"]
         PrismaORM["Prisma ORM 5.21 (Type-Safe Query Builder)"]
         SQLiteDB[("SQLite Database: prisma/dev.db<br/>ACID Transactions & Embedded Storage")]
-        SeedModules["Modular Data Seeders (prisma/data/*.js)<br/>95 Careers across 13 Modules"]
+        SeedModules["Modular Data Seeders (prisma/data/*.js)<br/>100 Careers across 14 Modules"]
     end
 
     Client <--> RSC
@@ -157,10 +157,10 @@ sequenceDiagram
     UI->>Telemetry: track('assessment_started', { totalSteps: 21 })
     User->>UI: Clicks "Generate Career Matches"
     UI->>API: Sends payload (AssessmentAnswerState)
-    API->>DB: prisma.career.findMany() (Fetches 95 profiles)
+    API->>DB: prisma.career.findMany() (Fetches 100 profiles)
     DB-->>API: Returns career dataset
     API->>Engine: computeCareerRecommendations(answers, allCareers)
-    Note over Engine: 1. Resolves numeric answers & handles 'not_clear'<br/>2. Computes minimum-distance for multi-selects<br/>3. Evaluates 21 dimensions & contextual rules<br/>4. Synthesizes PersonalCharacteristicsReview (8 traits)<br/>5. Derives Top 10 + Complete 95-career Suitability list<br/>6. Classifies Archetype from 17 profiles
+    Note over Engine: 1. Resolves numeric answers & handles 'not_clear'<br/>2. Computes minimum-distance for multi-selects<br/>3. Evaluates 21 dimensions & contextual rules<br/>4. Synthesizes PersonalCharacteristicsReview (8 traits)<br/>5. Derives Top 10 + Complete 100-career Suitability list<br/>6. Classifies Archetype from 17 profiles
     Engine-->>API: Returns { archetypeTitle, archetypeSubtitle, topCareers, allCareers, personalReview }
     opt User is Authenticated
         API->>DB: prisma.assessmentResult.create(...)
@@ -168,7 +168,7 @@ sequenceDiagram
     end
     API-->>UI: Returns JSON with recommendations & charts data
     UI->>Telemetry: track('assessment_completed', { archetypeTitle, count: 10 })
-    UI-->>User: Renders Personal Review, Top Match, Recharts Analytics, All 95 Suitability
+    UI-->>User: Renders Personal Review, Top Match, Recharts Analytics, All 100 Suitability
 ```
 
 ---
@@ -264,24 +264,25 @@ erDiagram
 
 ### Job Profile Storage, Retrieval & Management (Adding New Careers)
 
-All **95 career profiles** are defined across modular data files in [`prisma/data/`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/prisma/data/):
+All **100 career profiles** are defined across 14 modular data files in [`prisma/data/`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/prisma/data/):
 
 | Data Module File | Domain Coverage | Career Count |
 | :--- | :--- | :--- |
-| `techCareers.js` | Core AI, Systems, Software & Cloud Engineering | 8 careers |
-| `newTechCareers.js` | Generative AI, Quantum Computing, Climate Tech, Physical AI | 10 careers |
-| `specialistCareers.js` | Fintech, Big Data, GTM Engineering, AI Product Management | 8 careers |
-| `coreSplitCareers.js` | Full Stack, Frontend, Backend, ML, Data Specialists | 8 careers |
-| `businessCareers.js` | Product Management, Strategy Consulting, Venture Capital | 8 careers |
-| `financeCareers.js` | Investment Banking, Quantitative Trading, Private Equity | 7 careers |
+| `techCareers.js` | Core AI, Systems, Software & Cloud Engineering | 12 careers |
+| `newTechCareers.js` | Generative AI, Quantum Computing, Climate Tech, Physical AI | 7 careers |
+| `specialistCareers.js` | Fintech, Big Data, GTM Engineering, AI Product Management | 5 careers |
+| `coreSplitCareers.js` | Full Stack, Frontend, Backend, ML, Data Specialists | 3 careers |
+| `businessCareers.js` | Product Management, Strategy Consulting, Venture Capital | 12 careers |
+| `financeCareers.js` | Investment Banking, Quantitative Trading, Private Equity | 8 careers |
 | `healthCareers.js` | Cardiology, Neurobiology, Clinical Psychology, Biotech | 8 careers |
-| `lawGovCareers.js` | Civil Services (IAS/IPS), Armed Forces, High Court Law, Diplomat | 6 careers |
-| `builtCareers.js` | Civil, Architecture, Mechanical & Renewable Power Systems | 7 careers |
-| `creativeCareers.js` | Film Direction, 3D Animation, Game Design, UX Architecture | 8 careers |
-| `aviationMaritimeCareers.js` | Airline Captains, Aerospace Engineering, Maritime Logistics | 5 careers |
-| `eduHospitalitySportsCareers.js` | Executive Gastronomy, Sports Science & Coaching | 3 careers |
-| `newExtensionCareers.js` | Brand Manager, Athlete, Model, Actor, PSU Executive, Railways | 6 careers |
-| **Total** | **All 13 Sectors Combined** | **95 Careers** |
+| `lawGovCareers.js` | Civil Services (IAS/IPS), Armed Forces, High Court Law, Diplomat | 5 careers |
+| `builtCareers.js` | Civil, Architecture, Mechanical & Renewable Power Systems | 10 careers |
+| `creativeCareers.js` | Film Direction, 3D Animation, Game Design, UX Architecture | 7 careers |
+| `aviationMaritimeCareers.js` | Airline Captains, Aerospace Engineering, Maritime Logistics | 4 careers |
+| `eduHospitalitySportsCareers.js` | Education, Executive Gastronomy, Sports Science & Coaching | 7 careers |
+| `newExtensionCareers.js` | Brand Manager, Athlete, Model, Actor, PSU Executive, Railways | 5 careers |
+| `newRolesCareers.js` | Automation, Robotics, CleanTech & Smart Building Specialists | 7 careers |
+| **Total** | **All 14 Modules Combined** | **100 Careers** |
 
 ---
 
@@ -408,10 +409,10 @@ The engine synthesizes an individualized **Personal Characteristics Review** (`p
 
 ---
 
-### Suitability Analysis for All 95 Careers
+### Suitability Analysis for All 100 Careers
 
-Every career in the encyclopedia is ranked from #1 to #95:
-- **`rank`**: #1 to #95
+Every career in the encyclopedia is ranked from #1 to #100:
+- **`rank`**: #1 to #100
 - **`fitCategory`**:
   - `Excellent Fit`: Compatibility Score $\ge 85\%$
   - `Good Fit`: Compatibility Score $\ge 68\%$
@@ -433,13 +434,13 @@ Every career in the encyclopedia is ranked from #1 to #95:
   - **Salary Trajectory Bar Chart**: Grouped bar chart displaying Entry, Mid, and Senior salary benchmarks for the top 5 matches.
   - **Multi-Dimension Radar Chart**: Normalized spider chart evaluating top careers across compatibility, work-life balance, learning difficulty, entry salary, and senior salary ceiling.
 - **Personal Characteristics Review**: Comprehensive 8-point diagnostic.
-- **Suitability Analysis for All 95 Careers**: Expandable list with fit badges, skill tags, and profile navigation.
+- **Suitability Analysis for All 100 Careers**: Expandable list with fit badges, skill tags, and profile navigation.
 
 ---
 
-### MODULE 2: 95-Career Encyclopedia & 5-Tab Profile Experience
+### MODULE 2: 100-Career Encyclopedia & 5-Tab Profile Experience
 *Routes: [`/careers`](http://localhost:3000/careers) and [`/careers/[slug]`](http://localhost:3000/careers/ai-ml-engineer)*
-- Filterable directory by 13 industry domains, salary sliders, remote flexibility, and keyword search.
+- Filterable directory across industry domains, salary sliders, work-life balance filters, and keyword search.
 - **5-Tab Navigation System** on every single profile:
   1. **Overview:** Summary, key metrics, required education, advantages & disadvantages.
   2. **A Day in the Life:** Hour-by-hour chronological schedule, workload split (Execution, Collaboration, Triage, Strategy), and video documentaries.
@@ -451,7 +452,7 @@ Every career in the encyclopedia is ranked from #1 to #95:
 
 ### MODULE 3: "A Day in the Life" Workday Documentary Library
 *Route: [`/videos`](http://localhost:3000/videos)*
-- 25 curated documentaries powered by privacy-enhanced YouTube embeds (`youtube-nocookie.com`).
+- 32 curated documentaries powered by privacy-enhanced YouTube embeds (`youtube-nocookie.com`).
 - Features duration tags, seniority levels, location badges, and structured key takeaways checklists.
 - Search and category filters with 1-click personal watchlist bookmarking.
 
@@ -459,7 +460,7 @@ Every career in the encyclopedia is ranked from #1 to #95:
 
 ### MODULE 4: Job Shadowing Marketplace & Conflict-Free Booking
 *Route: [`/shadowing`](http://localhost:3000/shadowing)*
-- Connects students with 12 verified industry practitioners across tech, clean energy, culinary arts, brand management, acting, athletics, and government.
+- Connects authenticated students with 15+ verified industry practitioners across AI, enterprise tech, robotics, clean energy, healthcare, culinary arts, aviation, law, finance, and government.
 - Availability slot selection for **Virtual** and **In-Person** sessions.
 - Interactive modal booking form capturing learning goals and background.
 - Protected by Prisma database transactions with collision detection to prevent double-booking.
@@ -489,11 +490,13 @@ Every career in the encyclopedia is ranked from #1 to #95:
 
 ---
 
-### MODULE 7: Administration & Verification Cockpit
+### MODULE 7: Administration, Analytics & Monitoring Cockpit
 *Route: [`/admin/dashboard`](http://localhost:3000/admin/dashboard)*
-- Platform KPIs: Total registered users, verified mentors, active bookings, and moderation reports.
-- Mentor verification queue: Review submitted credentials, corporate emails, and approve/reject applications with notes.
-- Moderation reports monitor with 1-click resolution.
+- **Executive KPI Banner & System Status**: Displays **Total Users** (Students + Hosts), **Tracked Tab Clicks** (Student vs. Host split), **Avg Retention Span** (days + avg session duration), **Verification Queue** (pending host count), **Errors & Reports** (unresolved errors + open safety reports), and live System Health (`HEALTHY` / `ATTENTION` / `DEGRADED` with SQLite DB latency).
+- **Tab 1 — User Analytics & Tab Clicks**: Time-window (`7d`, `14d`, `30d`, `all`) and category (`navigation`, `career_detail`, `portal`, `discovery_filter`) filters, CSV export, top tab leaderboards (Overall, Students, Host/Mentors), grouped Student vs. Host tab-click comparison charts, daily click trend lines, role-segmented retention cards (Avg/Max Retention Span, Avg/Median Session Duration, Multi-Day Return Rate %, DAU/WAU/MAU, Weekly Stickiness %, Clicks/Session), Cohort Retention Curve (Day 1, 3, 7, 14, 30), Session Duration Distribution (`< 2 min`, `2–10 min`, `10–20 min`, `20+ min`), and complete Tab-by-Tab Click Breakdown table.
+- **Tab 2 — User Directory & Retention**: Searchable, role-filterable (`ALL`, `STUDENT`, `MENTOR`, `ADMIN`), sortable table displaying each user's Sessions, Tab Clicks, Avg Session Time, Retention Period (days), Most Clicked Tab, and Last Active date.
+- **Tab 3 — Monitoring & Maintenance**: Live SQLite latency ping, server uptime, Node version, Heap/RSS memory, Database Inventory Counts (Users, Students, Verified Mentors, Careers, Curated Videos, Assessments, Shadow Bookings, Open Host Slots, Safety Reports), Platform Integrity Audits (hosts with 0 open slots, careers missing videos, stale pending bookings, unresolved errors), filterable System Diagnostic & Error Logs (`ALL`, `ERROR`, `WARN`, `INFO`), and maintenance actions (*Run Health Check*, *Cleanup Stale Bookings*, *Clear Resolved*, *Mark Resolved*, *Audit JSON* export).
+- **Tabs 4–6 — Mentor Verification, Shadow Bookings & Safety Reports**: Approve or reject pending host applications with notes, oversee platform shadowing bookings, and resolve or dismiss safety & content reports.
 
 ---
 
@@ -507,7 +510,9 @@ Every endpoint is verified in [`src/app/api/`](file:///c:/Users/abhi%20vivobook/
 | `POST` | `/api/auth/login` | Authenticate user with email and password | Public |
 | `POST` | `/api/auth/register` | Create a new student or mentor account | Public |
 | `POST` | `/api/auth/logout` | Clear HTTP-only session cookie | Authenticated |
-| `POST` | `/api/auth/demo-switch` | Instant 1-click persona switch for evaluation | Public / Demo |
+| `GET` | `/api/auth/google` | Initiate Google OAuth 2.0 sign-in flow | Public |
+| `GET` | `/api/auth/google/callback` | Handle Google OAuth callback and issue session cookie | Public |
+| `POST` | `/api/analytics/track` | Record tab clicks, session retention heartbeats, and client errors | Public / Authenticated |
 | `POST` | `/api/assessment` | Score 21-question assessment and return recommendations & review | Public / Student |
 | `GET` | `/api/careers` | Filter, search, and list career profiles | Public |
 | `POST` | `/api/careers/save` | Toggle career bookmark in student profile | Student |
@@ -516,15 +521,18 @@ Every endpoint is verified in [`src/app/api/`](file:///c:/Users/abhi%20vivobook/
 | `POST` | `/api/videos/bookmark` | Toggle video watchlist bookmark | Student |
 | `GET` | `/api/shadowing/professionals` | Query verified mentors and published open slots | Public |
 | `POST` | `/api/shadowing/book` | Book a shadowing slot with transaction conflict lock | Student |
+| `DELETE`| `/api/student/bookings` | Cancel an upcoming student booking (> 3 days prior) and release slot | Student |
 | `GET` | `/api/mentor/bookings` | View incoming and scheduled shadowing sessions | Mentor |
 | `PATCH`| `/api/mentor/bookings` | Approve, reject, or submit feedback on bookings | Mentor |
 | `GET` | `/api/mentor/slots` | Fetch mentor's published availability slots | Mentor |
 | `POST` | `/api/mentor/slots` | Publish a new virtual or in-person time slot | Mentor |
 | `DELETE`| `/api/mentor/slots` | Remove an unbooked time slot | Mentor |
 | `GET` | `/api/student/dashboard` | Aggregate student metrics, bookings, and saved profiles | Student |
-| `GET` | `/api/admin/overview` | Fetch platform KPIs, verification queue, and bookings | Admin |
+| `GET` | `/api/admin/overview` | Fetch platform KPIs, verification queue, bookings, and reports | Admin |
+| `GET` | `/api/admin/analytics` | Compute student vs. host tab clicks, retention curves, and user directory | Admin |
+| `GET` | `/api/admin/monitoring` | Fetch server health, DB inventory, integrity audits, and system logs | Admin |
+| `POST` | `/api/admin/monitoring` | Execute maintenance actions (health check, stale cleanup, resolve logs) | Admin |
 | `POST` | `/api/admin/verify-mentor` | Approve or reject mentor verification credentials | Admin |
-| `GET` | `/api/admin/reports` | Fetch open platform moderation reports | Admin |
 | `PATCH`| `/api/admin/reports` | Resolve or dismiss moderation reports | Admin |
 
 ---
@@ -726,14 +734,14 @@ CareerFind is engineered for organic search discoverability (Google, Bing) as we
 - **Resource Preconnections**: Root layout `<head>` preconnects to `images.unsplash.com` and `img.youtube.com` and DNS-prefetches `www.youtube.com` to improve LCP.
 
 ### 2. On-Page & Dynamic Route Metadata
-- **Dynamic Career Metadata (`generateMetadata` in [`src/app/careers/[slug]/page.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/careers/%5Bslug%5D/page.tsx))**: Generates unique `<title>`, `<meta name="description">`, keywords, canonical URLs, Open Graph (`article`), and Twitter/X Cards populated from each career's compensation range, typical work environment, and demand outlook.
-- **Route-Level Metadata Wrappers**: Dedicated `layout.tsx` metadata wrappers provide unique titles, descriptions, canonicals, and social previews for `/careers`, `/assessment`, `/videos`, `/student/compare`, and `/shadowing`, while enforcing `noindex, nofollow` on `/auth/*`, `/student/dashboard`, `/student/saved`, `/mentor/*`, and `/admin/dashboard`.
-- **Social Sharing & Manifest Assets**: Includes [`src/app/opengraph-image.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/opengraph-image.tsx) (`1200x630` dynamic OG card), [`src/app/icon.svg`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/icon.svg), and [`src/app/manifest.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/manifest.ts).
+- **Dynamic Career Metadata (`generateMetadata` in [`src/app/careers/[slug]/page.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/careers/%5Bslug%5D/page.tsx))**: Generates unique `<title>`, `<meta name="description">`, keywords, canonical URLs, Open Graph (`article`), and Twitter/X Cards populated from each career's compensation range, typical work environment, and demand outlook (with `noIndex: true` when a slug is not found).
+- **Route-Level Metadata Wrappers**: Dedicated `layout.tsx` metadata wrappers provide unique titles, descriptions, canonicals, `googleBot` rich-preview directives (`max-image-preview: large`, `max-snippet: -1`, `max-video-preview: -1`), and social previews for `/careers`, `/assessment`, `/videos`, `/student/compare`, and `/shadowing`, while enforcing `noindex, nofollow` (`nocache: true`) on `/auth/*`, `/student/dashboard`, `/student/saved`, `/mentor/*`, and `/admin/dashboard`.
+- **Social Sharing & Manifest Assets**: Includes [`src/app/opengraph-image.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/opengraph-image.tsx) (`1200x630` dynamic OG card), [`src/app/icon.svg`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/icon.svg), and [`src/app/manifest.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/manifest.ts) (`/manifest.webmanifest`).
 
 ### 3. Structured Data (Schema.org JSON-LD) & AEO / GEO
-- **Global Graph (`Organization` + `WebSite`)**: Embedded in [`src/app/layout.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/layout.tsx), including a `SearchAction` schema targeting `/careers?search={search_term_string}`.
-- **Homepage & About Schemas**: Injects `WebPage` / `AboutPage`, `BreadcrumbList`, and factual `FAQPage` schemas covering career matching, Day-in-the-Life documentaries, job shadowing, and Trust & Safety protocols.
-- **Career Dossier Rich Schemas**: Every `/careers/[slug]` page emits `Occupation` (with `MonetaryAmountDistribution` salary ranges, `educationRequirements`, `skills`, and `responsibilities`), `BreadcrumbList`, factual career `FAQPage`, and `VideoObject` schemas for linked documentaries.
+- **Global Graph (`Organization` + `WebSite`)**: Embedded in [`src/app/layout.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/layout.tsx), including `knowsAbout` entity topics and a `SearchAction` schema targeting `/careers?search={search_term_string}`.
+- **Public Page & FAQ Schemas**: Public discovery routes inject `WebPage`, `CollectionPage` (`/careers`, `/videos`), or `AboutPage` (`/about`) alongside `BreadcrumbList`, while `/`, `/about`, and `/assessment` emit factual `FAQPage` schemas covering career matching, Day-in-the-Life documentaries, job shadowing, and Trust & Safety protocols.
+- **Career Dossier Rich Schemas**: Every `/careers/[slug]` page emits `WebPage`, `Occupation` (with `MonetaryAmountDistribution` entry & senior salary ranges, `educationRequirements`, `skills`, and `responsibilities`), `BreadcrumbList`, factual career `FAQPage`, and `VideoObject` schemas for linked documentaries.
 - **AI Answer Engine Index ([`src/app/llms.txt/route.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/llms.txt/route.ts))**: Exposes `/llms.txt` (`text/plain`) dynamically from Prisma with structured platform capabilities, canonical links, salary ranges, and demand outlooks for every career profile so LLM/answer engines can parse and cite CareerFind accurately.
 
 ---
@@ -747,9 +755,9 @@ CareerFind is engineered for organic search discoverability (Google, Bing) as we
 
 ---
 
-## 👥 Platform Roles: Student / Professional & Mentor
+## 👥 Platform Roles: Student / Professional, Host / Mentor & Admin
 
-CareerFind provides a unified **Sign In / Sign Up** experience at [`/auth/login`](http://localhost:3000/auth/login) (supporting **Gmail + Password** and **Continue with Google**; `/auth/register` redirects there automatically). After signing in, the navigation bar automatically assigns your role icon, portal link, and workspace tools based on your account role:
+CareerFind provides a unified **Sign In / Sign Up** experience at [`/auth/login`](http://localhost:3000/auth/login) (supporting **Email + Password** and **Continue with Google**; `/auth/register` redirects there automatically). After signing in, the navigation bar automatically assigns your role icon, portal link, and workspace tools based on your account role:
 
 ### 1. Student / Professional (`STUDENT`)
 Designed for college students, graduates, and working professionals exploring career paths or transitions:
@@ -759,11 +767,19 @@ Designed for college students, graduates, and working professionals exploring ca
 - **Job Shadowing Booking (`/shadowing`)**: Sign in as a Student / Professional to browse verified industry hosts and book 1-on-1 virtual or in-person shadowing sessions.
 - **Student Hub (`/student/dashboard`)**: Track exploration progress, assessment recommendations, saved careers/videos, and upcoming or completed shadowing bookings.
 
-### 2. Mentor (`MENTOR`)
+### 2. Host / Mentor (`MENTOR`)
 Designed for verified industry practitioners and domain leaders who host learners for real-world job shadowing:
 - **Mentor Portal (`/mentor/dashboard`)**: View host ratings, review incoming student shadowing requests, approve or decline bookings, and record post-session feedback.
 - **Availability Management (`/mentor/availability`)**: Publish and manage virtual (`ONE_ON_ONE`, `WEBINAR`) or in-person (`IN_PERSON`, `SEMINAR`) shadowing time slots with meeting links, locations, and capacity controls.
 - **Verified Host Profile**: Appear in the Job Shadowing Marketplace and relevant `/careers/[slug]` **Job Shadowing** tabs once verified.
+
+### 3. Admin (`ADMIN`)
+Designed for platform administrators overseeing analytics, user engagement, system reliability, and Trust & Safety at [`/admin/dashboard`](http://localhost:3000/admin/dashboard) (protected by server-side `ADMIN` role authorization):
+- **All Platform Analytics & KPIs**: View executive summary metrics including Total Users (Students + Hosts), Tracked Tab Clicks (split by Students vs. Host/Mentors), Average Retention Span and Session Duration, Mentor Verification Queue count, Unresolved Errors & Safety Reports count, and real-time System Health status (`HEALTHY` / `ATTENTION` / `DEGRADED`).
+- **User Clicks & Tab Telemetry**: Filter by time window (`Last 7 Days`, `Last 14 Days`, `Last 30 Days`, `All Time`) and tab category (`navigation`, `career_detail`, `portal`, `discovery_filter`), inspect grouped Student vs. Host/Mentor tab-click comparison bar charts, view Top Tab Leaderboards (Overall, Most Clicked by Students, Most Clicked by Host/Mentors with audience share % and unique user counts), track Daily Tab Clicks Trends, browse the Complete Tab-by-Tab Click Breakdown table, and export analytics as CSV.
+- **User Retention & Engagement Tracking**: Analyze role-separated retention metrics for Students and Host/Mentors — Active vs. Registered user counts, Average & Max Retention Span (days), Average & Median Session Duration, Multi-Day Return Rate %, DAU / WAU / MAU, Weekly Stickiness %, Avg Clicks/Session, Cohort Retention Curves (Day 1, Day 3, Day 7, Day 14, Day 30), Session Duration Distribution buckets (`< 2 min`, `2–10 min`, `10–20 min`, `20+ min`), and the searchable/sortable **User Directory & Retention** table showing each individual user's sessions, tab clicks, average session time, retention period, most clicked tab, and last active date.
+- **Website Monitoring, Integrity Audits & Maintenance**: Monitor live SQLite query latency, server uptime, Node.js runtime, heap/RSS memory, tracked events, Database Inventory counts, Platform Integrity Checks (hosts with 0 open slots, careers missing video embeds, stale pending bookings, unresolved error logs), diagnostic logs (`ALL`, `ERROR`, `WARN`, `INFO`), and run maintenance actions (*Run Health Check*, *Cleanup Stale Bookings*, *Clear Resolved Logs*, *Audit JSON* export).
+- **Verification, Bookings & Moderation Oversight**: Approve or reject pending Host/Mentor identity verifications, inspect platform job shadowing bookings, and resolve or dismiss safety & content reports.
 
 ### Sample Pre-Seeded Accounts (`password123`)
 
