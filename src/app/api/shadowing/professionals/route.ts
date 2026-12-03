@@ -69,7 +69,7 @@ export async function GET(req: Request) {
           select: {
             id: true,
             name: true,
-            avatarUrl: true,
+            gender: true,
             headline: true,
             location: true,
             bio: true,

@@ -7,6 +7,7 @@ import { GraduationCap, Briefcase, X, ArrowRight, AlertCircle } from 'lucide-rea
 
 interface GoogleSignInButtonProps {
   defaultRole?: 'STUDENT' | 'MENTOR';
+  defaultGender?: 'MALE' | 'FEMALE' | '';
   redirectTo?: string;
   label?: string;
   onAuthenticated?: () => void;
@@ -14,6 +15,7 @@ interface GoogleSignInButtonProps {
 
 export default function GoogleSignInButton({
   defaultRole = 'STUDENT',
+  defaultGender = '',
   redirectTo,
   label = 'Continue with Google',
   onAuthenticated,
@@ -21,6 +23,7 @@ export default function GoogleSignInButton({
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [role, setRole] = useState<'STUDENT' | 'MENTOR'>(defaultRole);
+  const [gender, setGender] = useState<'MALE' | 'FEMALE' | ''>(defaultGender);
   const [googleEmail, setGoogleEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -28,13 +31,14 @@ export default function GoogleSignInButton({
   const handleTrigger = async () => {
     setErrorMsg(null);
     setRole(defaultRole);
+    setGender(defaultGender || '');
     track('google_sign_in_initiated', { role: defaultRole });
     try {
       const res = await fetch('/api/auth/google');
       const data = await res.json();
-      if (data.configured) {
+      if (data.configured && (defaultGender === 'MALE' || defaultGender === 'FEMALE')) {
         const dest = redirectTo || (defaultRole === 'MENTOR' ? '/mentor/dashboard' : '/student/dashboard');
-        window.location.href = `/api/auth/google?start=1&role=${defaultRole}&redirect=${encodeURIComponent(dest)}`;
+        window.location.href = `/api/auth/google?start=1&role=${defaultRole}&gender=${defaultGender}&redirect=${encodeURIComponent(dest)}`;
         return;
       }
     } catch {
@@ -46,6 +50,10 @@ export default function GoogleSignInButton({
   const handleGoogleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (gender !== 'MALE' && gender !== 'FEMALE') {
+      setErrorMsg('Please select your gender (Male or Female) to continue.');
+      return;
+    }
     try {
       setLoading(true);
       const res = await fetch('/api/auth/google', {
@@ -54,6 +62,7 @@ export default function GoogleSignInButton({
         body: JSON.stringify({
           email: googleEmail,
           role,
+          gender,
         }),
       });
       const data = await res.json();
@@ -177,6 +186,49 @@ export default function GoogleSignInButton({
                   >
                     <Briefcase className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Mentor</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-semibold text-slate-300">
+                    Gender <span className="text-rose-400">*</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400">Required</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Gender" aria-required="true">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={gender === 'MALE'}
+                    onClick={() => {
+                      setGender('MALE');
+                      if (errorMsg?.includes('gender')) setErrorMsg(null);
+                    }}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                      gender === 'MALE'
+                        ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Male
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={gender === 'FEMALE'}
+                    onClick={() => {
+                      setGender('FEMALE');
+                      if (errorMsg?.includes('gender')) setErrorMsg(null);
+                    }}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                      gender === 'FEMALE'
+                        ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Female
                   </button>
                 </div>
               </div>

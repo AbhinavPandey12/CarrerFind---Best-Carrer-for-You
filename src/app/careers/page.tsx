@@ -112,7 +112,7 @@ function CareersContent() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
+    <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-10 sm:py-16 space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-800">
         <div>
@@ -240,7 +240,7 @@ function CareersContent() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6 animate-pulse">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="h-72 rounded-3xl bg-slate-900/60 border border-slate-800" />
           ))}
@@ -265,7 +265,7 @@ function CareersContent() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
           {filteredCareers.map((career) => (
             <CareerCard
               key={career.slug}
@@ -282,7 +282,7 @@ function CareersContent() {
 
 export default function CareersPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-20 animate-pulse text-center text-slate-400">Loading career exploration library...</div>}>
+    <Suspense fallback={<div className="w-full px-4 sm:px-6 lg:px-10 py-20 animate-pulse text-center text-slate-400">Loading career exploration library...</div>}>
       <CareersContent />
     </Suspense>
   );

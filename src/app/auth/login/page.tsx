@@ -32,6 +32,7 @@ function AuthForm() {
 
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [role, setRole] = useState<'STUDENT' | 'MENTOR'>(initialRole);
+  const [gender, setGender] = useState<'MALE' | 'FEMALE' | ''>('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,11 +47,15 @@ function AuthForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (gender !== 'MALE' && gender !== 'FEMALE') {
+      setErrorMsg('Please select your gender (Male or Female) to continue.');
+      return;
+    }
     try {
       setLoading(true);
       const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
       const payload =
-        mode === 'signup' ? { email, password, role } : { email, password };
+        mode === 'signup' ? { email, password, role, gender } : { email, password, gender };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -193,6 +198,7 @@ function AuthForm() {
 
           <GoogleSignInButton
             defaultRole={role}
+            defaultGender={gender}
             redirectTo={redirectParam}
             label="Continue with Google"
           />
@@ -206,6 +212,49 @@ function AuthForm() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-semibold text-slate-300">
+                  Gender <span className="text-rose-400">*</span>
+                </span>
+                <span className="text-[10px] text-slate-400">Required</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Gender" aria-required="true">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={gender === 'MALE'}
+                  onClick={() => {
+                    setGender('MALE');
+                    if (errorMsg?.includes('gender')) setErrorMsg(null);
+                  }}
+                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                    gender === 'MALE'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white ring-1 ring-indigo-500/40'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Male
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={gender === 'FEMALE'}
+                  onClick={() => {
+                    setGender('FEMALE');
+                    if (errorMsg?.includes('gender')) setErrorMsg(null);
+                  }}
+                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+                    gender === 'FEMALE'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white ring-1 ring-indigo-500/40'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Female
+                </button>
+              </div>
+            </div>
+
             <div>
               <label className="text-xs font-semibold text-slate-300 block mb-1">
                 Gmail Address

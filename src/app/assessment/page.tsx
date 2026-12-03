@@ -244,10 +244,10 @@ export default function AssessmentPage() {
   };
 
   return (
-    <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${!resultData ? 'py-4 sm:py-6' : 'py-10 sm:py-16'}`}>
+    <div className={`w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 ${!resultData ? 'py-4 sm:py-6' : 'py-10 sm:py-16'}`}>
       {!resultData ? (
         /* WIZARD QUESTIONNAIRE */
-        <div className="max-w-3xl mx-auto space-y-3 sm:space-y-4">
+        <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
           {/* Header - Single short, concise one-line description */}
           <div className="text-center">
             <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">

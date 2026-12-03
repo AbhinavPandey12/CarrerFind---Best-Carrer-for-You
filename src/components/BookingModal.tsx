@@ -127,12 +127,11 @@ export default function BookingModal({ mentor, isOpen, onClose, onSuccess }: Boo
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800">
           <div className="flex items-center gap-3">
             <ProfileAvatar
-              src={mentor.user?.avatarUrl}
               name={mentor.user?.name}
               role="MENTOR"
+              gender={mentor.user?.gender}
               size="md"
               verified={mentor.isVerified}
-              fallbackSrc="/avatars/mentor-priya.jpg"
             />
             <div>
               <div className="flex items-center gap-2">

@@ -39,7 +39,7 @@ async function seedAnalytics(options = { force: false }) {
     {
       email: 'maya.patel@stanford.edu',
       name: 'Maya Patel',
-      avatarUrl: '/avatars/student-female.jpg',
+      gender: 'FEMALE',
       headline: 'Data Science & Economics Junior @ Stanford',
       location: 'Palo Alto, CA',
       academicLevel: 'Undergraduate',
@@ -49,7 +49,7 @@ async function seedAnalytics(options = { force: false }) {
     {
       email: 'ethan.wright@mit.edu',
       name: 'Ethan Wright',
-      avatarUrl: '/avatars/student-alex.jpg',
+      gender: 'MALE',
       headline: 'M.Eng Robotics & AI Candidate @ MIT',
       location: 'Cambridge, MA',
       academicLevel: 'Graduate',
@@ -59,7 +59,7 @@ async function seedAnalytics(options = { force: false }) {
     {
       email: 'sofia.garcia@nyu.edu',
       name: 'Sofia Garcia',
-      avatarUrl: '/avatars/mentor-exec-female.jpg',
+      gender: 'FEMALE',
       headline: 'Pre-Med & Biomedical Engineering Senior @ NYU',
       location: 'New York, NY',
       academicLevel: 'Undergraduate',
@@ -69,7 +69,7 @@ async function seedAnalytics(options = { force: false }) {
     {
       email: 'liam.oconnor@uchicago.edu',
       name: 'Liam O’Connor',
-      avatarUrl: '/avatars/mentor-exec-male.jpg',
+      gender: 'MALE',
       headline: 'Finance & Public Policy Track @ UChicago',
       location: 'Chicago, IL',
       academicLevel: 'Undergraduate',
@@ -79,7 +79,7 @@ async function seedAnalytics(options = { force: false }) {
     {
       email: 'aisha.khan@gatech.edu',
       name: 'Aisha Khan',
-      avatarUrl: '/avatars/student-female.jpg',
+      gender: 'FEMALE',
       headline: 'Career Switcher — Cloud & Security Engineering',
       location: 'Atlanta, GA',
       academicLevel: 'Career Switcher',
@@ -97,7 +97,7 @@ async function seedAnalytics(options = { force: false }) {
           passwordHash,
           name: s.name,
           role: 'STUDENT',
-          avatarUrl: s.avatarUrl,
+          gender: s.gender,
           headline: s.headline,
           location: s.location,
           createdAt: new Date(Date.now() - Math.floor(15 + rand() * 20) * 86400000),
@@ -126,7 +126,7 @@ async function seedAnalytics(options = { force: false }) {
           passwordHash,
           name: 'Elena Rostova',
           role: 'MENTOR',
-          avatarUrl: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400&auto=format&fit=crop&q=80',
+          gender: 'FEMALE',
           headline: 'Principal Propulsion & Avionics Engineer @ SpaceX',
           bio: '10+ years designing reusable rocket flight software and avionics redundancy architectures.',
           location: 'Hawthorne, CA',

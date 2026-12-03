@@ -181,7 +181,7 @@ export default function AdminDashboardPage() {
 
   if (loading && !data && !authError) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 animate-pulse space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-16 animate-pulse space-y-6">
         <div className="h-44 rounded-3xl bg-slate-900/60 border border-slate-800" />
         <div className="h-80 rounded-3xl bg-slate-900/60 border border-slate-800" />
       </div>
@@ -230,7 +230,7 @@ export default function AdminDashboardPage() {
   const healthStatus = monitoring?.health?.status || 'HEALTHY';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
+    <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-8 sm:py-12 space-y-8">
       {/* Top Banner & Platform KPIs */}
       <div className="rounded-2xl sm:rounded-3xl glass-panel banner-amber p-5 sm:p-8 md:p-10 border border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -444,12 +444,11 @@ export default function AdminDashboardPage() {
                 >
                   <div className="flex items-start gap-4">
                     <ProfileAvatar
-                      src={m.user?.avatarUrl}
                       name={m.user?.name}
                       role="MENTOR"
+                      gender={m.user?.gender}
                       size="lg"
                       verified={m.isVerified}
-                      fallbackSrc="/avatars/mentor-priya.jpg"
                     />
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">

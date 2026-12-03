@@ -142,12 +142,10 @@ export default function AdminUserDirectoryTab({ users, loading }: AdminUserDirec
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">
                       <ProfileAvatar
-                        src={u.avatarUrl}
                         name={u.name}
                         role={u.role}
+                        gender={u.gender}
                         size="sm"
-                        showRoleBadge={true}
-                        fallbackSrc={u.role === 'MENTOR' ? '/avatars/mentor-priya.jpg' : '/avatars/student-alex.jpg'}
                       />
                       <div className="min-w-0">
                         <p className="font-semibold text-white truncate max-w-[180px]">{u.name}</p>

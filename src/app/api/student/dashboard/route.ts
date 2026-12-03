@@ -53,7 +53,7 @@ export async function GET() {
           mentorProfile: {
             include: {
               user: {
-                select: { name: true, email: true, avatarUrl: true, headline: true, location: true },
+                select: { name: true, email: true, gender: true, headline: true, location: true },
               },
             },
           },
@@ -66,7 +66,7 @@ export async function GET() {
       prisma.mentorProfile.findMany({
         where: { isVerified: true },
         include: {
-          user: { select: { id: true, name: true, avatarUrl: true, headline: true, location: true } },
+          user: { select: { id: true, name: true, gender: true, headline: true, location: true } },
           availabilitySlots: { where: { isBooked: false } },
         },
       }),

@@ -5,7 +5,7 @@ import { Compass, ShieldCheck, Heart, Sparkles, Video, Users, ExternalLink } fro
 export default function Footer() {
   return (
     <footer className="border-t border-slate-800/80 bg-slate-950/80 text-slate-400 text-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
           {/* Brand Col */}
           <div className="lg:col-span-2 space-y-4">

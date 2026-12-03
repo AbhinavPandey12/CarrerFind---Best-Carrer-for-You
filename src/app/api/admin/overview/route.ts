@@ -42,7 +42,7 @@ export async function GET() {
         where: { verificationStatus: 'PENDING' },
         include: {
           user: {
-            select: { id: true, name: true, email: true, avatarUrl: true, headline: true, location: true },
+            select: { id: true, name: true, email: true, gender: true, headline: true, location: true },
           },
         },
       }),
@@ -50,10 +50,10 @@ export async function GET() {
         take: 15,
         orderBy: { createdAt: 'desc' },
         include: {
-          student: { select: { name: true, email: true, avatarUrl: true } },
+          student: { select: { name: true, email: true, gender: true } },
           mentorProfile: {
             include: {
-              user: { select: { name: true, email: true, avatarUrl: true } },
+              user: { select: { name: true, email: true, gender: true } },
             },
           },
         },

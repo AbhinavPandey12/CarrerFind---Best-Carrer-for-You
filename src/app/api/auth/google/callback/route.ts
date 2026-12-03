@@ -21,12 +21,14 @@ export async function GET(req: Request) {
   const rawState = searchParams.get('state');
 
   let role: 'STUDENT' | 'MENTOR' = 'STUDENT';
+  let gender: 'MALE' | 'FEMALE' = 'MALE';
   let redirectTo = '/student/dashboard';
 
   if (rawState) {
     try {
       const parsed = JSON.parse(Buffer.from(rawState, 'base64url').toString('utf8'));
       role = parsed?.role === 'MENTOR' ? 'MENTOR' : 'STUDENT';
+      gender = parsed?.gender === 'FEMALE' ? 'FEMALE' : 'MALE';
       redirectTo = safeRedirectPath(
         parsed?.redirect,
         role === 'MENTOR' ? '/mentor/dashboard' : '/student/dashboard',
@@ -86,7 +88,7 @@ export async function GET(req: Request) {
           name: displayName,
           passwordHash,
           role,
-          avatarUrl: profile?.picture || null,
+          gender,
           headline: role === 'MENTOR' ? 'Industry Mentor' : 'Student & Career Explorer',
         },
       });
@@ -111,6 +113,11 @@ export async function GET(req: Request) {
           },
         });
       }
+    } else if (user.gender !== gender) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { gender },
+      });
     }
 
     const cookieHeader = createSessionCookie(user);

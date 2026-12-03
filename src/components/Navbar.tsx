@@ -224,7 +224,7 @@ export default function Navbar() {
 
   return (
     <header role="banner" className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0b0f19]/85 backdrop-blur-xl">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         {/* ── Main Navigation Bar ─────────────────────────────── */}
         <div className="flex items-center justify-between h-16">
 
@@ -303,11 +303,10 @@ export default function Navbar() {
                     className="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-indigo-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
                   >
                     <ProfileAvatar
-                      src={currentUser.avatarUrl}
                       name={currentUser.name}
                       role={currentUser.role}
+                      gender={currentUser.gender}
                       size="xs"
-                      showRoleBadge={true}
                     />
                     <ChevronDown
                       className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
@@ -326,11 +325,10 @@ export default function Navbar() {
                         {/* User Identity Header */}
                         <div className="px-3 py-2.5 border-b border-white/[0.06] flex items-start gap-2.5">
                           <ProfileAvatar
-                            src={currentUser.avatarUrl}
                             name={currentUser.name}
                             role={currentUser.role}
+                            gender={currentUser.gender}
                             size="sm"
-                            showRoleBadge={true}
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-white truncate">
@@ -510,7 +508,7 @@ export default function Navbar() {
             aria-label="Mobile navigation"
             className="relative z-40 lg:hidden border-b border-white/[0.08] bg-slate-950/98 backdrop-blur-2xl animate-in slide-in-from-top-2 duration-200"
           >
-            <div className="max-w-7xl mx-auto px-4 pt-3 pb-6 space-y-3">
+            <div className="w-full px-4 sm:px-6 pt-3 pb-6 space-y-3">
 
               {/* Direct Dashboard Link (when authenticated) */}
               {currentUser && (
@@ -598,11 +596,10 @@ export default function Navbar() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <ProfileAvatar
-                        src={currentUser.avatarUrl}
                         name={currentUser.name}
                         role={currentUser.role}
+                        gender={currentUser.gender}
                         size="sm"
-                        showRoleBadge={true}
                       />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-white truncate">{currentUser.name}</p>

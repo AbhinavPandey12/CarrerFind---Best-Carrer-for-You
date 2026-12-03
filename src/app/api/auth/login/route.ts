@@ -17,13 +17,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { email, identifier, password } = body;
+    const { email, identifier, password, gender } = body;
     const loginId = String(email || identifier || '').trim().toLowerCase();
+    const normalizedGender = String(gender || '').trim().toUpperCase();
 
     if (!loginId || !password) {
       log.warn('Login: missing email or password');
       return NextResponse.json(
         { success: false, error: 'Gmail / email and password are required' },
+        { status: 400 },
+      );
+    }
+
+    if (normalizedGender !== 'MALE' && normalizedGender !== 'FEMALE') {
+      log.warn('Login: missing or invalid gender');
+      return NextResponse.json(
+        { success: false, error: 'Please select your gender (Male or Female)' },
         { status: 400 },
       );
     }
@@ -45,22 +54,30 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid email or password' }, { status: 401 });
     }
 
-    const cookieHeader = createSessionCookie(user);
+    const updatedUser =
+      user.gender !== normalizedGender
+        ? await prisma.user.update({
+            where: { id: user.id },
+            data: { gender: normalizedGender },
+          })
+        : user;
+
+    const cookieHeader = createSessionCookie(updatedUser);
     log.info('Login: successful authentication', {
-      userId: user.id,
-      role: user.role,
+      userId: updatedUser.id,
+      role: updatedUser.role,
       duration_ms: Date.now() - start,
     });
 
     const response = NextResponse.json({
       success: true,
       user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        avatarUrl: user.avatarUrl,
-        headline: user.headline,
+        id: updatedUser.id,
+        email: updatedUser.email,
+        name: updatedUser.name,
+        role: updatedUser.role,
+        gender: updatedUser.gender,
+        headline: updatedUser.headline,
       },
     });
     response.headers.set('Set-Cookie', cookieHeader);

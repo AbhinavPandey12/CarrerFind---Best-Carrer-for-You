@@ -233,7 +233,7 @@ export default function CareerDetailClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-10 sm:py-16 space-y-10">
       {/* Navigation Breadcrumb */}
       <div className="flex items-center justify-between">
         <button
@@ -843,12 +843,11 @@ export default function CareerDetailClient({
                   <div className="space-y-3">
                     <div className="flex items-start gap-3">
                       <ProfileAvatar
-                        src={mentor.user?.avatarUrl}
                         name={mentor.user?.name}
                         role="MENTOR"
+                        gender={mentor.user?.gender}
                         size="lg"
                         verified={mentor.isVerified}
-                        fallbackSrc="/avatars/mentor-priya.jpg"
                       />
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">

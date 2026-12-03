@@ -105,7 +105,7 @@ export default function JobShadowingPage() {
 
   if (!authChecked) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 animate-pulse space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-16 animate-pulse space-y-6">
         <div className="h-40 rounded-3xl bg-slate-900/60 border border-slate-800" />
         <div className="h-64 rounded-3xl bg-slate-900/60 border border-slate-800" />
       </div>
@@ -114,14 +114,14 @@ export default function JobShadowingPage() {
 
   if (!authUser) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-10 sm:py-16">
         <ShadowingAuthGate redirectTo="/shadowing" onAuthenticated={checkAuth} />
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-10 sm:py-16 space-y-10">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-800">
         <div>
@@ -269,7 +269,7 @@ export default function JobShadowingPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
           {mentors.map((mentor) => {
             const slots = mentor.availabilitySlots || [];
             return (
@@ -281,12 +281,11 @@ export default function JobShadowingPage() {
                   {/* Top: Avatar + Verification Status */}
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <ProfileAvatar
-                      src={mentor.user?.avatarUrl}
                       name={mentor.user?.name}
                       role="MENTOR"
+                      gender={mentor.user?.gender}
                       size="lg"
                       verified={mentor.isVerified}
-                      fallbackSrc="/avatars/mentor-priya.jpg"
                     />
 
                     <div className="flex flex-col items-end gap-1">

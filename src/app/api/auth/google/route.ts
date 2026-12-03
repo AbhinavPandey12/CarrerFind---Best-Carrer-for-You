@@ -28,11 +28,13 @@ export async function GET(req: Request) {
 
   if (searchParams.get('start') === '1' && configured) {
     const role = searchParams.get('role') === 'MENTOR' ? 'MENTOR' : 'STUDENT';
+    const rawGender = String(searchParams.get('gender') || '').toUpperCase();
+    const gender = rawGender === 'FEMALE' ? 'FEMALE' : 'MALE';
     const redirect = safeRedirectPath(
       searchParams.get('redirect'),
       role === 'MENTOR' ? '/mentor/dashboard' : '/student/dashboard',
     );
-    const state = Buffer.from(JSON.stringify({ role, redirect })).toString('base64url');
+    const state = Buffer.from(JSON.stringify({ role, gender, redirect })).toString('base64url');
     const redirectUri = `${origin}/api/auth/google/callback`;
 
     const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -66,13 +68,20 @@ export async function POST(req: Request) {
     const email = String(body?.email || '').trim().toLowerCase();
     const name = String(body?.name || '').trim();
     const requestedRole = body?.role === 'MENTOR' ? 'MENTOR' : 'STUDENT';
+    const normalizedGender = String(body?.gender || '').trim().toUpperCase();
     const company = String(body?.company || '').trim();
     const title = String(body?.title || '').trim();
-    const avatarUrl = body?.avatarUrl ? String(body.avatarUrl).trim() : null;
 
     if (!email || !email.includes('@')) {
       return NextResponse.json(
         { success: false, error: 'A valid Google email address is required.' },
+        { status: 400 },
+      );
+    }
+
+    if (normalizedGender !== 'MALE' && normalizedGender !== 'FEMALE') {
+      return NextResponse.json(
+        { success: false, error: 'Please select your gender (Male or Female).' },
         { status: 400 },
       );
     }
@@ -109,9 +118,7 @@ export async function POST(req: Request) {
           name: displayName,
           passwordHash,
           role: requestedRole,
-          avatarUrl:
-            avatarUrl ||
-            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`,
+          gender: normalizedGender,
           headline:
             requestedRole === 'MENTOR'
               ? `${title || 'Industry Mentor'} at ${company || 'Verified Partner'}`
@@ -144,6 +151,13 @@ export async function POST(req: Request) {
       }
     }
 
+    if (user.gender !== normalizedGender) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { gender: normalizedGender },
+      });
+    }
+
     const cookieHeader = createSessionCookie(user);
     log.info('Google authentication succeeded', {
       userId: user.id,
@@ -158,7 +172,7 @@ export async function POST(req: Request) {
         email: user.email,
         name: user.name,
         role: user.role,
-        avatarUrl: user.avatarUrl,
+        gender: user.gender,
         headline: user.headline,
       },
     });

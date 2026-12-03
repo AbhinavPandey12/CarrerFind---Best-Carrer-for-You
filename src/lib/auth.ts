@@ -9,7 +9,7 @@ export interface AuthSessionUser {
   email: string;
   name: string;
   role: 'STUDENT' | 'MENTOR' | 'ADMIN';
-  avatarUrl?: string | null;
+  gender: 'MALE' | 'FEMALE';
   headline?: string | null;
 }
 
@@ -58,7 +58,7 @@ export async function getCurrentUser(): Promise<AuthSessionUser | null> {
         email: true,
         name: true,
         role: true,
-        avatarUrl: true,
+        gender: true,
         headline: true,
       },
     });

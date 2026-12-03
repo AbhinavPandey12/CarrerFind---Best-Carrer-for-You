@@ -85,7 +85,7 @@ export default function HomeClientSections({
   return (
     <div className="space-y-24 sm:space-y-32 pb-24">
       {/* SECTION 1: Popular Career Paths */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
             <div className="flex items-center gap-2 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-2">
@@ -122,7 +122,7 @@ export default function HomeClientSections({
       </section>
 
       {/* SECTION 2: Explore Careers by Industry */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="rounded-3xl glass-panel p-5 sm:p-8 md:p-12 border border-slate-800 relative overflow-hidden">
           <div className="max-w-2xl mb-8">
             <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider block mb-2">
@@ -195,7 +195,7 @@ export default function HomeClientSections({
       </section>
 
       {/* SECTION 3: A Day in the Life – Featured Videos */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
             <div className="flex items-center gap-2 text-purple-400 text-xs font-bold uppercase tracking-wider mb-2">
@@ -271,7 +271,7 @@ export default function HomeClientSections({
       </section>
 
       {/* SECTION 4 & 5: Recommended Verified Mentors & Job Shadowing */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
             <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-2">
@@ -306,12 +306,11 @@ export default function HomeClientSections({
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <ProfileAvatar
-                      src={mentor.user?.avatarUrl}
                       name={mentor.user?.name}
                       role="MENTOR"
+                      gender={mentor.user?.gender}
                       size="lg"
                       verified={mentor.isVerified}
-                      fallbackSrc="/avatars/mentor-priya.jpg"
                     />
                     <div className="flex flex-col items-end">
                       <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -371,7 +370,7 @@ export default function HomeClientSections({
       </section>
 
       {/* SECTION 6: How It Works */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider block mb-2">
             The 4-Step Methodology
@@ -428,7 +427,7 @@ export default function HomeClientSections({
       </section>
 
       {/* SECTION 7: Student Testimonials */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="p-5 sm:p-8 md:p-12 rounded-3xl glass-panel border border-slate-800">
           <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider block mb-2">
@@ -446,9 +445,9 @@ export default function HomeClientSections({
               </p>
               <div className="flex items-center gap-3">
                 <ProfileAvatar
-                  src="/avatars/student-alex.jpg"
                   name="Alex Chen"
                   role="STUDENT"
+                  gender="MALE"
                   size="sm"
                 />
                 <div>
@@ -464,9 +463,9 @@ export default function HomeClientSections({
               </p>
               <div className="flex items-center gap-3">
                 <ProfileAvatar
-                  src="/avatars/student-female.jpg"
                   name="Maya Patel"
                   role="STUDENT"
+                  gender="FEMALE"
                   size="sm"
                 />
                 <div>
@@ -482,9 +481,9 @@ export default function HomeClientSections({
               </p>
               <div className="flex items-center gap-3">
                 <ProfileAvatar
-                  src="/avatars/mentor-exec-male.jpg"
                   name="Liam Vance"
                   role="STUDENT"
+                  gender="MALE"
                   size="sm"
                 />
                 <div>
@@ -498,7 +497,7 @@ export default function HomeClientSections({
       </section>
 
       {/* SECTION 8: Professional Community CTA */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="rounded-3xl banner-indigo border border-indigo-500/30 p-6 sm:p-10 md:p-14 text-center relative overflow-hidden shadow-2xl">
           <div className="max-w-3xl mx-auto space-y-5">
             <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider block">

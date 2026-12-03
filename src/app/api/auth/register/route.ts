@@ -27,7 +27,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    const { email, password, role, name, headline, company, title, industry } = body;
+    const { email, password, role, gender, name, headline, company, title, industry } = body;
+    const normalizedGender = String(gender || '').trim().toUpperCase();
 
     if (!email || !password) {
       log.warn('Register: missing required fields', {
@@ -36,6 +37,14 @@ export async function POST(req: Request) {
       });
       return NextResponse.json(
         { success: false, error: 'Gmail / email and password are required' },
+        { status: 400 },
+      );
+    }
+
+    if (normalizedGender !== 'MALE' && normalizedGender !== 'FEMALE') {
+      log.warn('Register: missing or invalid gender');
+      return NextResponse.json(
+        { success: false, error: 'Please select your gender (Male or Female)' },
         { status: 400 },
       );
     }
@@ -78,12 +87,12 @@ export async function POST(req: Request) {
         email: normalizedEmail,
         passwordHash,
         role: assignedRole,
+        gender: normalizedGender,
         headline:
           headline ||
           (assignedRole === 'STUDENT'
             ? 'Student & Career Explorer'
             : `${title || 'Industry Mentor'} at ${company || 'CareerFind Partner'}`),
-        avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`,
       },
     });
 
@@ -125,7 +134,7 @@ export async function POST(req: Request) {
         email: user.email,
         name: user.name,
         role: user.role,
-        avatarUrl: user.avatarUrl,
+        gender: user.gender,
         headline: user.headline,
       },
     });

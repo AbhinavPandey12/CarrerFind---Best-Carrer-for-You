@@ -105,7 +105,7 @@ export default function StudentDashboardPage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 animate-pulse space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-16 animate-pulse space-y-6">
         <div className="h-40 rounded-3xl bg-slate-900/60 border border-slate-800" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="h-64 rounded-3xl bg-slate-900/60 border border-slate-800" />
@@ -140,18 +140,16 @@ export default function StudentDashboardPage() {
   const pastBookings = bookings.filter((b: any) => b.status === 'COMPLETED');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-8 sm:py-12 space-y-8 sm:space-y-10">
       {/* Student Welcome Header & Progress Tracker */}
       <div className="rounded-2xl sm:rounded-3xl glass-panel banner-indigo p-5 sm:p-8 md:p-10 border border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 sm:gap-4">
             <ProfileAvatar
-              src={user?.avatarUrl}
               name={user?.name}
               role="STUDENT"
+              gender={user?.gender}
               size="xl"
-              showRoleBadge={true}
-              fallbackSrc="/avatars/student-alex.jpg"
             />
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -311,12 +309,11 @@ export default function StudentDashboardPage() {
                     >
                       <div className="flex items-center gap-3.5">
                         <ProfileAvatar
-                          src={b.mentorProfile?.user?.avatarUrl}
                           name={b.mentorProfile?.user?.name}
                           role="MENTOR"
+                          gender={b.mentorProfile?.user?.gender}
                           size="md"
                           verified={b.mentorProfile?.isVerified}
-                          fallbackSrc="/avatars/mentor-priya.jpg"
                         />
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
@@ -540,12 +537,11 @@ export default function StudentDashboardPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <ProfileAvatar
-                        src={m.user?.avatarUrl}
                         name={m.user?.name}
                         role="MENTOR"
+                        gender={m.user?.gender}
                         size="sm"
                         verified={m.isVerified}
-                        fallbackSrc="/avatars/mentor-priya.jpg"
                       />
                       <div>
                         <h4 className="text-xs font-bold text-white">{m.user?.name}</h4>

@@ -14,7 +14,7 @@ model User {
   passwordHash String
   name         String
   role         String    @default("STUDENT") // STUDENT, MENTOR, ADMIN
-  avatarUrl    String?
+  gender       String    @default("MALE") // MALE, FEMALE
   headline     String?
   bio          String?
   phone        String?

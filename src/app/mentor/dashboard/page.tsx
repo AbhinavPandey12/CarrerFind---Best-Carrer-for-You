@@ -89,7 +89,7 @@ export default function MentorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 animate-pulse space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-16 animate-pulse space-y-6">
         <div className="h-44 rounded-3xl bg-slate-900/60 border border-slate-800" />
         <div className="h-80 rounded-3xl bg-slate-900/60 border border-slate-800" />
       </div>
@@ -102,18 +102,17 @@ export default function MentorDashboardPage() {
   const completedSessions = bookings.filter((b: any) => b.status === 'COMPLETED');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-8 sm:py-12 space-y-8 sm:space-y-10">
       {/* Mentor Header & Stats Banner */}
       <div className="rounded-2xl sm:rounded-3xl glass-panel banner-emerald p-5 sm:p-8 md:p-10 border border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <ProfileAvatar
-              src={mentorProfile?.user?.avatarUrl}
               name={mentorProfile?.user?.name || mentorProfile?.title}
               role="MENTOR"
+              gender={mentorProfile?.user?.gender}
               size="xl"
               verified={mentorProfile?.isVerified}
-              fallbackSrc="/avatars/mentor-priya.jpg"
             />
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -204,12 +203,10 @@ export default function MentorDashboardPage() {
               >
                 <div className="flex items-start gap-3.5 max-w-2xl">
                   <ProfileAvatar
-                    src={b.student?.avatarUrl}
                     name={b.student?.name}
                     role="STUDENT"
+                    gender={b.student?.gender}
                     size="md"
-                    showRoleBadge={true}
-                    fallbackSrc="/avatars/student-alex.jpg"
                   />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -269,12 +266,10 @@ export default function MentorDashboardPage() {
               >
                 <div className="flex items-center gap-3.5">
                   <ProfileAvatar
-                    src={b.student?.avatarUrl}
                     name={b.student?.name}
                     role="STUDENT"
+                    gender={b.student?.gender}
                     size="md"
-                    showRoleBadge={true}
-                    fallbackSrc="/avatars/student-alex.jpg"
                   />
                   <div className="space-y-0.5">
                     <h4 className="text-sm font-bold text-white">{b.student?.name}</h4>

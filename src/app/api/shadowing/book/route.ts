@@ -96,7 +96,7 @@ export async function POST(req: Request) {
         mentorProfile: {
           include: {
             user: {
-              select: { name: true, email: true, avatarUrl: true, headline: true },
+              select: { name: true, email: true, gender: true, headline: true },
             },
           },
         },

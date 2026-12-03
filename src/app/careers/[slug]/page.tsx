@@ -114,7 +114,7 @@ export default async function CareerDetailPage({ params }: CareerPageProps) {
     },
     take: 3,
     include: {
-      user: { select: { id: true, name: true, avatarUrl: true, headline: true, location: true } },
+      user: { select: { id: true, name: true, gender: true, headline: true, location: true } },
       availabilitySlots: { where: { isBooked: false } },
     },
   });
@@ -124,7 +124,7 @@ export default async function CareerDetailPage({ params }: CareerPageProps) {
       where: { isVerified: true },
       take: 3,
       include: {
-        user: { select: { id: true, name: true, avatarUrl: true, headline: true, location: true } },
+        user: { select: { id: true, name: true, gender: true, headline: true, location: true } },
         availabilitySlots: { where: { isBooked: false } },
       },
     });

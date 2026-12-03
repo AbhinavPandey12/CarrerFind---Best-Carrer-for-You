@@ -33,7 +33,7 @@ async function main() {
       passwordHash: adminPasswordHash,
       name: 'Abhinav Pandey',
       role: 'ADMIN',
-      avatarUrl: '/avatars/mentor-exec-male.jpg',
+      gender: 'MALE',
       headline: 'Platform Administrator',
       bio: 'Overseeing platform analytics, verification, monitoring, and maintenance at CareerFind.',
       location: 'India',
@@ -46,7 +46,7 @@ async function main() {
       passwordHash,
       name: 'Alex Chen',
       role: 'STUDENT',
-      avatarUrl: '/avatars/student-alex.jpg',
+      gender: 'MALE',
       headline: 'Undergraduate Student & Career Explorer',
       bio: 'Exploring frontier careers across artificial intelligence, aviation, medicine, and corporate strategy before committing to a post-grad track.',
       location: 'Berkeley, CA',
@@ -69,7 +69,7 @@ async function main() {
     {
       email: 'priya.sharma@deepmind.com',
       name: 'Dr. Priya Sharma',
-      avatarUrl: '/avatars/mentor-priya.jpg',
+      gender: 'FEMALE',
       headline: 'Staff AI/ML Research Engineer @ Google DeepMind',
       bio: 'PhD from CMU. 8+ years building frontier multimodal architectures and alignment systems. Passionate about guiding aspiring engineers from underrepresented backgrounds.',
       location: 'London, UK / Remote',
@@ -98,7 +98,7 @@ async function main() {
     {
       email: 'marcus.vance@palantir.com',
       name: 'Marcus Vance',
-      avatarUrl: '/avatars/mentor-exec-male.jpg',
+      gender: 'MALE',
       headline: 'Lead Forward Deployed Engineer (FDE) @ Palantir Technologies',
       bio: 'Bridging frontline client problem spaces with mission-critical software engineering. Deployed across defense logistics, aviation supply chains, and hospital triage systems.',
       location: 'New York, NY',
@@ -126,7 +126,7 @@ async function main() {
     {
       email: 'catherine.brooks@hopkinsmedicine.org',
       name: 'Dr. Catherine Brooks, MD',
-      avatarUrl: '/avatars/mentor-exec-female.jpg',
+      gender: 'FEMALE',
       headline: 'Attending Trauma Surgeon & Associate Professor @ Johns Hopkins Medicine',
       bio: 'FACS board-certified surgeon with 12+ years in acute care surgery, robotic laparoscopy, and clinical medical education. Mentoring aspiring physicians and surgeons.',
       location: 'Baltimore, MD',
@@ -155,7 +155,7 @@ async function main() {
     {
       email: 'vikram.malhotra@skywings.com',
       name: 'Capt. Vikram Malhotra',
-      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80',
+      gender: 'MALE',
       headline: 'Senior Boeing 777/787 Captain & Line Check Airman',
       bio: '18+ years flying commercial long-haul international flights across 6 continents. Over 14,000 flight hours. Passionate about aviation safety and flight crew mentoring.',
       location: 'Dubai / London',
@@ -184,7 +184,7 @@ async function main() {
     {
       email: 'rajeshwar.sen@senassociates.law',
       name: 'Adv. Rajeshwar Sen',
-      avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&auto=format&fit=crop&q=80',
+      gender: 'MALE',
       headline: 'Senior Advocate & Managing Partner @ Sen & Partners Legal',
       bio: '20+ years arguing before High Courts and the Supreme Court in corporate disputes, constitutional law, and cross-border arbitration. Alumnus of NLSIU & Oxford BCL.',
       location: 'New Delhi / London',
@@ -213,7 +213,7 @@ async function main() {
     {
       email: 'julian.reynolds@gs.com',
       name: 'Julian Reynolds',
-      avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80',
+      gender: 'MALE',
       headline: 'Managing Director & Head of Tech M&A @ Goldman Sachs',
       bio: '14+ years on Wall Street advising enterprise software and cloud leaders on multi-billion dollar mergers, hostile acquisitions, and IPOs. Wharton MBA.',
       location: 'New York, NY',
@@ -241,7 +241,7 @@ async function main() {
     {
       email: 'tariq.mansoor@nexteraenergy.com',
       name: 'Tariq Mansoor, PE',
-      avatarUrl: '/avatars/mentor-exec-male.jpg',
+      gender: 'MALE',
       headline: 'Lead Renewable Energy & Grid Interconnect Engineer',
       bio: 'Licensed Professional Engineer (PE). Designed and commissioned over 2.4 GW of utility-scale solar, wind farms, and battery energy storage facilities across North America.',
       location: 'Austin, TX',
@@ -270,7 +270,7 @@ async function main() {
     {
       email: 'marcus.chef@atelier.com',
       name: 'Chef Jean-Luc Dubois',
-      avatarUrl: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=400&auto=format&fit=crop&q=80',
+      gender: 'MALE',
       headline: 'Executive Chef & Culinary Director (Two Michelin Stars)',
       bio: 'Trained in Paris and Lyon. 16+ years directing world-class gastronomy kitchens, mentoring rising line cooks, and championing sustainable farm-to-table cuisine.',
       location: 'New York, NY / Paris',
@@ -299,7 +299,7 @@ async function main() {
     {
       email: 'arjun.mehta@siemens-automation.com',
       name: 'Arjun Mehta',
-      avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&auto=format&fit=crop&q=80',
+      gender: 'MALE',
       headline: 'Senior Controls Engineer @ Siemens Industry',
       bio: '10+ years programming PLCs, SCADA systems, and industrial robots across automotive, pharma, and energy sectors. Expert in Siemens TIA Portal, Allen-Bradley, and ABB robotics.',
       location: 'Stuttgart, Germany / Detroit, MI',
@@ -328,7 +328,7 @@ async function main() {
     {
       email: 'elena.vasquez@figure-ai.com',
       name: 'Elena Vasquez',
-      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
+      gender: 'FEMALE',
       headline: 'Forward Deployed AI/Robotics Engineer @ Figure AI',
       bio: 'Deploying humanoid robots and AI perception systems at client sites across logistics, automotive, and defense sectors. Expert in ROS2, computer vision, and edge AI deployment.',
       location: 'San Jose, CA / Client Sites Globally',
@@ -356,7 +356,7 @@ async function main() {
     {
       email: 'rachel.kim@nexteraenergy.com',
       name: 'Rachel Kim',
-      avatarUrl: '/avatars/mentor-exec-female.jpg',
+      gender: 'FEMALE',
       headline: 'Senior Renewable Energy Developer @ NextEra Energy',
       bio: 'Developing utility-scale solar and wind projects from site identification through financial close. 8 years in clean energy project development across the US, Europe, and Southeast Asia.',
       location: 'Austin, TX / Remote',
@@ -384,7 +384,7 @@ async function main() {
     {
       email: 'dr.ananya.bose@siemens-healthineers.com',
       name: 'Dr. Ananya Bose',
-      avatarUrl: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&auto=format&fit=crop&q=80',
+      gender: 'FEMALE',
       headline: 'Clinical Application Specialist (MRI & AI Imaging) @ Siemens Healthineers',
       bio: 'Radiographer turned medical technology specialist. 7 years supporting clinical teams with advanced MRI, CT, and AI diagnostic systems at leading hospitals across Asia and North America.',
       location: 'Singapore / Mumbai',
@@ -413,7 +413,7 @@ async function main() {
     {
       email: 'marcus.chen@jci.com',
       name: 'Marcus Chen',
-      avatarUrl: '/avatars/student-alex.jpg',
+      gender: 'MALE',
       headline: 'Smart Buildings & Energy Automation Consultant @ Johnson Controls',
       bio: 'Smart building systems engineer and energy consultant with 9 years designing BAS/BMS, HVAC control, and IoT monitoring platforms for commercial real estate, hospitals, and data centers.',
       location: 'New York, NY / London, UK',
@@ -442,7 +442,7 @@ async function main() {
     {
       email: 'priya.nair@anthropic.com',
       name: 'Priya Nair',
-      avatarUrl: '/avatars/mentor-priya.jpg',
+      gender: 'FEMALE',
       headline: 'AI Product Manager @ Anthropic',
       bio: 'Product leader with 7 years building AI-powered products at Google, Stripe, and Anthropic. Expert in AI/ML product strategy, roadmapping, A/B testing, and working with research engineering teams.',
       location: 'San Francisco, CA',
@@ -470,7 +470,7 @@ async function main() {
     {
       email: 'james.okonkwo@palantir.com',
       name: 'James Okonkwo',
-      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80',
+      gender: 'MALE',
       headline: 'Forward Deployed Engineer @ Palantir Technologies',
       bio: 'FDE at Palantir deploying Foundry and Gotham across government, healthcare, and financial services clients. Expert in building custom Python ETL pipelines, analytics dashboards, and enterprise data integrations.',
       location: 'Washington, DC / New York, NY',
@@ -505,7 +505,7 @@ async function main() {
         passwordHash,
         name: m.name,
         role: 'MENTOR',
-        avatarUrl: m.avatarUrl,
+        gender: m.gender,
         headline: m.headline,
         bio: m.bio,
         location: m.location,

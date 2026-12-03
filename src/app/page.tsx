@@ -90,7 +90,7 @@ export default async function HomePage() {
         take: 4,
         include: {
           user: {
-            select: { name: true, avatarUrl: true, headline: true, location: true },
+            select: { name: true, gender: true, headline: true, location: true },
           },
           availabilitySlots: {
             where: { isBooked: false },
@@ -140,7 +140,7 @@ export default async function HomePage() {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-indigo-600/15 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute top-1/3 right-10 w-[400px] h-[400px] bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 relative z-10 text-center">
           {/* Eyebrow badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-panel border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-8 animate-in fade-in duration-500 shadow-lg shadow-indigo-500/10">
             <span className="flex h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
@@ -181,7 +181,7 @@ export default async function HomePage() {
           </div>
 
           {/* Value Stats Ribbon */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 max-w-4xl mx-auto pt-6 border-t border-slate-800/80 text-left">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 max-w-6xl mx-auto pt-6 border-t border-slate-800/80 text-left">
             <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl glass-panel border border-slate-800">
               <span className="text-xl sm:text-3xl font-extrabold text-white block">100%</span>
               <span className="text-[11px] sm:text-xs text-slate-400 font-medium">Verified Mentors & Hosts</span>
