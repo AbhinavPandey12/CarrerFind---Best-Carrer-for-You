@@ -25,6 +25,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import BookingModal from '@/components/BookingModal';
+import ProfileAvatar from '@/components/ProfileAvatar';
 
 export default function StudentDashboardPage() {
   const [data, setData] = useState<any | null>(null);
@@ -144,10 +145,13 @@ export default function StudentDashboardPage() {
       <div className="rounded-2xl sm:rounded-3xl glass-panel banner-indigo p-5 sm:p-8 md:p-10 border border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 sm:gap-4">
-            <img
-              src={user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80'}
-              alt={user?.name}
-              className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl object-cover border-2 border-indigo-500/40 shadow-xl"
+            <ProfileAvatar
+              src={user?.avatarUrl}
+              name={user?.name}
+              role="STUDENT"
+              size="xl"
+              showRoleBadge={true}
+              fallbackSrc="/avatars/student-alex.jpg"
             />
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -306,10 +310,13 @@ export default function StudentDashboardPage() {
                       className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3.5">
-                        <img
-                          src={b.mentorProfile?.user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-                          alt={b.mentorProfile?.user?.name}
-                          className="w-12 h-12 rounded-2xl object-cover border border-slate-700"
+                        <ProfileAvatar
+                          src={b.mentorProfile?.user?.avatarUrl}
+                          name={b.mentorProfile?.user?.name}
+                          role="MENTOR"
+                          size="md"
+                          verified={b.mentorProfile?.isVerified}
+                          fallbackSrc="/avatars/mentor-priya.jpg"
                         />
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
@@ -532,10 +539,13 @@ export default function StudentDashboardPage() {
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <img
-                        src={m.user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80'}
-                        alt={m.user?.name}
-                        className="w-10 h-10 rounded-xl object-cover border border-slate-700"
+                      <ProfileAvatar
+                        src={m.user?.avatarUrl}
+                        name={m.user?.name}
+                        role="MENTOR"
+                        size="sm"
+                        verified={m.isVerified}
+                        fallbackSrc="/avatars/mentor-priya.jpg"
                       />
                       <div>
                         <h4 className="text-xs font-bold text-white">{m.user?.name}</h4>

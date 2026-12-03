@@ -6,6 +6,7 @@ import { track, trackError } from '@/lib/telemetry';
 import AdminUserAnalyticsTab, { formatDuration } from '@/components/admin/AdminUserAnalyticsTab';
 import AdminUserDirectoryTab from '@/components/admin/AdminUserDirectoryTab';
 import AdminMonitoringTab from '@/components/admin/AdminMonitoringTab';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -442,13 +443,13 @@ export default function AdminDashboardPage() {
                   className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-4">
-                    <img
-                      src={
-                        m.user?.avatarUrl ||
-                        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80'
-                      }
-                      alt={m.user?.name}
-                      className="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0"
+                    <ProfileAvatar
+                      src={m.user?.avatarUrl}
+                      name={m.user?.name}
+                      role="MENTOR"
+                      size="lg"
+                      verified={m.isVerified}
+                      fallbackSrc="/avatars/mentor-priya.jpg"
                     />
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">

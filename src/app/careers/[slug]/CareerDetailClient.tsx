@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import VideoModal from '@/components/VideoModal';
 import BookingModal from '@/components/BookingModal';
 import ShadowingAuthGate from '@/components/ShadowingAuthGate';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import { getCareerCategoryBadgeClass } from '@/lib/categoryBadge';
 import {
@@ -841,13 +842,13 @@ export default function CareerDetailClient({
                 >
                   <div className="space-y-3">
                     <div className="flex items-start gap-3">
-                      <img
-                        src={
-                          mentor.user?.avatarUrl ||
-                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
-                        }
-                        alt={mentor.user?.name}
-                        className="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0"
+                      <ProfileAvatar
+                        src={mentor.user?.avatarUrl}
+                        name={mentor.user?.name}
+                        role="MENTOR"
+                        size="lg"
+                        verified={mentor.isVerified}
+                        fallbackSrc="/avatars/mentor-priya.jpg"
                       />
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">

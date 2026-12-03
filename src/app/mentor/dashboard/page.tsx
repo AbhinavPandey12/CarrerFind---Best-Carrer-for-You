@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import {
   Briefcase,
   ShieldCheck,
@@ -105,29 +106,39 @@ export default function MentorDashboardPage() {
       {/* Mentor Header & Stats Banner */}
       <div className="rounded-2xl sm:rounded-3xl glass-panel banner-emerald p-5 sm:p-8 md:p-10 border border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                Mentor Command Center
-              </span>
-              {mentorProfile?.isVerified ? (
-                <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Verified Mentor
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <ProfileAvatar
+              src={mentorProfile?.user?.avatarUrl}
+              name={mentorProfile?.user?.name || mentorProfile?.title}
+              role="MENTOR"
+              size="xl"
+              verified={mentorProfile?.isVerified}
+              fallbackSrc="/avatars/mentor-priya.jpg"
+            />
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  Mentor Command Center
                 </span>
-              ) : (
-                <span className="text-[10px] text-amber-400 font-semibold">
-                  Verification Pending
-                </span>
-              )}
-            </div>
+                {mentorProfile?.isVerified ? (
+                  <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Verified Mentor
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-amber-400 font-semibold">
+                    Verification Pending
+                  </span>
+                )}
+              </div>
 
-            <h1 className="text-xl sm:text-3xl font-extrabold text-white">
-              {mentorProfile?.title} @ {mentorProfile?.company}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-              {mentorProfile?.industry} • {mentorProfile?.experienceYears} years industry experience
-            </p>
+              <h1 className="text-xl sm:text-3xl font-extrabold text-white">
+                {mentorProfile?.user?.name ? `${mentorProfile.user.name} — ` : ''}{mentorProfile?.title} @ {mentorProfile?.company}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
+                {mentorProfile?.industry} • {mentorProfile?.experienceYears} years industry experience
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -192,10 +203,13 @@ export default function MentorDashboardPage() {
                 className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3.5 max-w-2xl">
-                  <img
-                    src={b.student?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-                    alt={b.student?.name}
-                    className="w-12 h-12 rounded-2xl object-cover border border-slate-700 shrink-0"
+                  <ProfileAvatar
+                    src={b.student?.avatarUrl}
+                    name={b.student?.name}
+                    role="STUDENT"
+                    size="md"
+                    showRoleBadge={true}
+                    fallbackSrc="/avatars/student-alex.jpg"
                   />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -254,10 +268,13 @@ export default function MentorDashboardPage() {
                 className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3.5">
-                  <img
-                    src={b.student?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-                    alt={b.student?.name}
-                    className="w-12 h-12 rounded-2xl object-cover border border-slate-700"
+                  <ProfileAvatar
+                    src={b.student?.avatarUrl}
+                    name={b.student?.name}
+                    role="STUDENT"
+                    size="md"
+                    showRoleBadge={true}
+                    fallbackSrc="/avatars/student-alex.jpg"
                   />
                   <div className="space-y-0.5">
                     <h4 className="text-sm font-bold text-white">{b.student?.name}</h4>

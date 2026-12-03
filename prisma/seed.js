@@ -33,7 +33,7 @@ async function main() {
       passwordHash: adminPasswordHash,
       name: 'Abhinav Pandey',
       role: 'ADMIN',
-      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-exec-male.jpg',
       headline: 'Platform Administrator',
       bio: 'Overseeing platform analytics, verification, monitoring, and maintenance at CareerFind.',
       location: 'India',
@@ -46,7 +46,7 @@ async function main() {
       passwordHash,
       name: 'Alex Chen',
       role: 'STUDENT',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/student-alex.jpg',
       headline: 'Undergraduate Student & Career Explorer',
       bio: 'Exploring frontier careers across artificial intelligence, aviation, medicine, and corporate strategy before committing to a post-grad track.',
       location: 'Berkeley, CA',
@@ -69,7 +69,7 @@ async function main() {
     {
       email: 'priya.sharma@deepmind.com',
       name: 'Dr. Priya Sharma',
-      avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-priya.jpg',
       headline: 'Staff AI/ML Research Engineer @ Google DeepMind',
       bio: 'PhD from CMU. 8+ years building frontier multimodal architectures and alignment systems. Passionate about guiding aspiring engineers from underrepresented backgrounds.',
       location: 'London, UK / Remote',
@@ -98,7 +98,7 @@ async function main() {
     {
       email: 'marcus.vance@palantir.com',
       name: 'Marcus Vance',
-      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-exec-male.jpg',
       headline: 'Lead Forward Deployed Engineer (FDE) @ Palantir Technologies',
       bio: 'Bridging frontline client problem spaces with mission-critical software engineering. Deployed across defense logistics, aviation supply chains, and hospital triage systems.',
       location: 'New York, NY',
@@ -126,7 +126,7 @@ async function main() {
     {
       email: 'catherine.brooks@hopkinsmedicine.org',
       name: 'Dr. Catherine Brooks, MD',
-      avatarUrl: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-exec-female.jpg',
       headline: 'Attending Trauma Surgeon & Associate Professor @ Johns Hopkins Medicine',
       bio: 'FACS board-certified surgeon with 12+ years in acute care surgery, robotic laparoscopy, and clinical medical education. Mentoring aspiring physicians and surgeons.',
       location: 'Baltimore, MD',
@@ -241,7 +241,7 @@ async function main() {
     {
       email: 'tariq.mansoor@nexteraenergy.com',
       name: 'Tariq Mansoor, PE',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-exec-male.jpg',
       headline: 'Lead Renewable Energy & Grid Interconnect Engineer',
       bio: 'Licensed Professional Engineer (PE). Designed and commissioned over 2.4 GW of utility-scale solar, wind farms, and battery energy storage facilities across North America.',
       location: 'Austin, TX',
@@ -356,7 +356,7 @@ async function main() {
     {
       email: 'rachel.kim@nexteraenergy.com',
       name: 'Rachel Kim',
-      avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-exec-female.jpg',
       headline: 'Senior Renewable Energy Developer @ NextEra Energy',
       bio: 'Developing utility-scale solar and wind projects from site identification through financial close. 8 years in clean energy project development across the US, Europe, and Southeast Asia.',
       location: 'Austin, TX / Remote',
@@ -413,7 +413,7 @@ async function main() {
     {
       email: 'marcus.chen@jci.com',
       name: 'Marcus Chen',
-      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/student-alex.jpg',
       headline: 'Smart Buildings & Energy Automation Consultant @ Johnson Controls',
       bio: 'Smart building systems engineer and energy consultant with 9 years designing BAS/BMS, HVAC control, and IoT monitoring platforms for commercial real estate, hospitals, and data centers.',
       location: 'New York, NY / London, UK',
@@ -442,7 +442,7 @@ async function main() {
     {
       email: 'priya.nair@anthropic.com',
       name: 'Priya Nair',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '/avatars/mentor-priya.jpg',
       headline: 'AI Product Manager @ Anthropic',
       bio: 'Product leader with 7 years building AI-powered products at Google, Stripe, and Anthropic. Expert in AI/ML product strategy, roadmapping, A/B testing, and working with research engineering teams.',
       location: 'San Francisco, CA',

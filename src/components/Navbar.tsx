@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import {
   Compass,
   Menu,
@@ -299,14 +300,15 @@ export default function Navbar() {
                     aria-haspopup="menu"
                     aria-expanded={userDropdownOpen}
                     aria-label={`Account menu for ${currentUser.name}`}
-                    className="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
+                    className="flex items-center gap-1.5 p-1 rounded-full hover:ring-2 hover:ring-indigo-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-all"
                   >
-                    <div
-                      className={`w-7 h-7 rounded-full border flex items-center justify-center ${roleMeta.iconBgClass}`}
-                      title={roleMeta.label}
-                    >
-                      <RoleIcon className="w-3.5 h-3.5" />
-                    </div>
+                    <ProfileAvatar
+                      src={currentUser.avatarUrl}
+                      name={currentUser.name}
+                      role={currentUser.role}
+                      size="xs"
+                      showRoleBadge={true}
+                    />
                     <ChevronDown
                       className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
                         userDropdownOpen ? 'rotate-180' : ''
@@ -319,20 +321,29 @@ export default function Navbar() {
                     <div
                       role="menu"
                       aria-label="User account menu"
-                      className="absolute right-0 top-full mt-2 w-56 rounded-xl glass-panel p-1.5 shadow-2xl z-50 border border-slate-700/80 bg-slate-900/95 backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-100"
+                      className="absolute right-0 top-full mt-2 w-60 rounded-xl glass-panel p-1.5 shadow-2xl z-50 border border-slate-700/80 bg-slate-900/95 backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-100"
                     >
                         {/* User Identity Header */}
-                        <div className="px-3 py-2 border-b border-white/[0.06]">
-                          <p className="text-xs font-semibold text-white truncate">
-                            {currentUser.name}
-                          </p>
-                          <p className="text-[11px] text-slate-400 truncate">
-                            {currentUser.email}
-                          </p>
-                          <span className={`mt-1 inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${roleMeta.badgeClass}`}>
-                            <RoleIcon className="w-2.5 h-2.5" />
-                            {roleMeta.label}
-                          </span>
+                        <div className="px-3 py-2.5 border-b border-white/[0.06] flex items-start gap-2.5">
+                          <ProfileAvatar
+                            src={currentUser.avatarUrl}
+                            name={currentUser.name}
+                            role={currentUser.role}
+                            size="sm"
+                            showRoleBadge={true}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-white truncate">
+                              {currentUser.name}
+                            </p>
+                            <p className="text-[11px] text-slate-400 truncate">
+                              {currentUser.email}
+                            </p>
+                            <span className={`mt-1 inline-flex items-center gap-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${roleMeta.badgeClass}`}>
+                              <RoleIcon className="w-2.5 h-2.5" />
+                              {roleMeta.label}
+                            </span>
+                          </div>
                         </div>
 
                         {/* Navigation Links inside Dropdown */}
@@ -586,11 +597,13 @@ export default function Navbar() {
                 {currentUser ? (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${roleMeta.iconBgClass}`}
-                      >
-                        <RoleIcon className="w-4 h-4" />
-                      </div>
+                      <ProfileAvatar
+                        src={currentUser.avatarUrl}
+                        name={currentUser.name}
+                        role={currentUser.role}
+                        size="sm"
+                        showRoleBadge={true}
+                      />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-white truncate">{currentUser.name}</p>
                         <p className="text-[10px] text-slate-400">{roleMeta.label}</p>

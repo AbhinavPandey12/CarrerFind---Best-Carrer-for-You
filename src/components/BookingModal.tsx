@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { track, trackError } from '@/lib/telemetry';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import {
   X,
   Calendar,
@@ -125,10 +126,13 @@ export default function BookingModal({ mentor, isOpen, onClose, onSuccess }: Boo
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800">
           <div className="flex items-center gap-3">
-            <img
-              src={mentor.user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'}
-              alt={mentor.user?.name}
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl object-cover border border-slate-700"
+            <ProfileAvatar
+              src={mentor.user?.avatarUrl}
+              name={mentor.user?.name}
+              role="MENTOR"
+              size="md"
+              verified={mentor.isVerified}
+              fallbackSrc="/avatars/mentor-priya.jpg"
             />
             <div>
               <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import CareerCard from '@/components/CareerCard';
 import VideoModal from '@/components/VideoModal';
 import BookingModal from '@/components/BookingModal';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import { track, trackError } from '@/lib/telemetry';
 import {
   Compass,
@@ -304,10 +305,13 @@ export default function HomeClientSections({
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
-                    <img
-                      src={mentor.user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'}
-                      alt={mentor.user?.name}
-                      className="w-14 h-14 rounded-2xl object-cover border border-slate-700"
+                    <ProfileAvatar
+                      src={mentor.user?.avatarUrl}
+                      name={mentor.user?.name}
+                      role="MENTOR"
+                      size="lg"
+                      verified={mentor.isVerified}
+                      fallbackSrc="/avatars/mentor-priya.jpg"
                     />
                     <div className="flex flex-col items-end">
                       <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -441,10 +445,11 @@ export default function HomeClientSections({
                 &ldquo;I spent two years wondering whether I wanted to do pure software engineering or consulting. Shadowing an FDE at Palantir opened my eyes to how engineering meets real frontline operations.&rdquo;
               </p>
               <div className="flex items-center gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80"
-                  alt="Alex"
-                  className="w-9 h-9 rounded-full object-cover"
+                <ProfileAvatar
+                  src="/avatars/student-alex.jpg"
+                  name="Alex Chen"
+                  role="STUDENT"
+                  size="sm"
                 />
                 <div>
                   <h4 className="text-xs font-bold text-white">Alex Chen</h4>
@@ -458,10 +463,11 @@ export default function HomeClientSections({
                 &ldquo;The career assessment gave me an 89% match for Physical AI. After watching the Boston Dynamics videos and booking a virtual shadowing session, I officially switched my minor to Robotics.&rdquo;
               </p>
               <div className="flex items-center gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&auto=format&fit=crop&q=80"
-                  alt="Maya"
-                  className="w-9 h-9 rounded-full object-cover"
+                <ProfileAvatar
+                  src="/avatars/student-female.jpg"
+                  name="Maya Patel"
+                  role="STUDENT"
+                  size="sm"
                 />
                 <div>
                   <h4 className="text-xs font-bold text-white">Maya Patel</h4>
@@ -475,10 +481,11 @@ export default function HomeClientSections({
                 &ldquo;College advisors talk about investment banking in generic terms. Being able to shadow Julian at Goldman Sachs showed me the true reality of financial modeling and deal deadlines.&rdquo;
               </p>
               <div className="flex items-center gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=80&auto=format&fit=crop&q=80"
-                  alt="Liam"
-                  className="w-9 h-9 rounded-full object-cover"
+                <ProfileAvatar
+                  src="/avatars/mentor-exec-male.jpg"
+                  name="Liam Vance"
+                  role="STUDENT"
+                  size="sm"
                 />
                 <div>
                   <h4 className="text-xs font-bold text-white">Liam Vance</h4>

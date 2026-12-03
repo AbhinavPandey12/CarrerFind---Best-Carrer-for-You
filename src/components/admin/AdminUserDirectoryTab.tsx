@@ -11,6 +11,7 @@ import {
   MousePointerClick,
 } from 'lucide-react';
 import { formatDuration } from './AdminUserAnalyticsTab';
+import ProfileAvatar from '@/components/ProfileAvatar';
 
 interface AdminUserDirectoryTabProps {
   users: any[];
@@ -140,13 +141,13 @@ export default function AdminUserDirectoryTab({ users, loading }: AdminUserDirec
                 <tr key={u.id} className="hover:bg-slate-900/50 transition-colors">
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">
-                      <img
-                        src={
-                          u.avatarUrl ||
-                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80'
-                        }
-                        alt={u.name}
-                        className="w-8 h-8 rounded-full object-cover border border-slate-700 shrink-0"
+                      <ProfileAvatar
+                        src={u.avatarUrl}
+                        name={u.name}
+                        role={u.role}
+                        size="sm"
+                        showRoleBadge={true}
+                        fallbackSrc={u.role === 'MENTOR' ? '/avatars/mentor-priya.jpg' : '/avatars/student-alex.jpg'}
                       />
                       <div className="min-w-0">
                         <p className="font-semibold text-white truncate max-w-[180px]">{u.name}</p>

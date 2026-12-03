@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import BookingModal from '@/components/BookingModal';
 import ShadowingAuthGate from '@/components/ShadowingAuthGate';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import {
   Users,
@@ -279,10 +280,13 @@ export default function JobShadowingPage() {
                 <div>
                   {/* Top: Avatar + Verification Status */}
                   <div className="flex items-start justify-between gap-3 mb-4">
-                    <img
-                      src={mentor.user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=140&auto=format&fit=crop&q=80'}
-                      alt={mentor.user?.name}
-                      className="w-16 h-16 rounded-2xl object-cover border border-slate-700 shadow-md"
+                    <ProfileAvatar
+                      src={mentor.user?.avatarUrl}
+                      name={mentor.user?.name}
+                      role="MENTOR"
+                      size="lg"
+                      verified={mentor.isVerified}
+                      fallbackSrc="/avatars/mentor-priya.jpg"
                     />
 
                     <div className="flex flex-col items-end gap-1">

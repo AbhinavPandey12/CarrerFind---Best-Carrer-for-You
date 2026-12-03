@@ -21,6 +21,18 @@ export async function GET() {
 
     const mentorProfile = await prisma.mentorProfile.findUnique({
       where: { userId: user!.id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            avatarUrl: true,
+            headline: true,
+            location: true,
+          },
+        },
+      },
     });
 
     if (!mentorProfile) {
