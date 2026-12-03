@@ -63,6 +63,9 @@ export default function Navbar() {
     } catch {
       // Ignore localStorage restrictions
     }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('careerfind-theme-change', { detail: { theme: nextTheme } }));
+    }
     track('theme_toggled', { theme: nextTheme });
   };
 
@@ -447,7 +450,7 @@ export default function Navbar() {
                 </NextLink>
                 <NextLink
                   href="/auth/login?mode=signup"
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-950 hover:bg-slate-200 transition-colors shadow-sm whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold btn-contrast-cta transition-all shadow-sm whitespace-nowrap"
                 >
                   Sign Up
                 </NextLink>
@@ -456,7 +459,16 @@ export default function Navbar() {
           </div>
 
           {/* RIGHT: Mobile Controls (< 1024px) */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+            </button>
             <button
               ref={hamburgerRef}
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -604,7 +616,7 @@ export default function Navbar() {
                     <NextLink
                       href="/auth/login?mode=signup"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex-1 text-center py-2.5 text-sm font-semibold text-slate-950 rounded-xl bg-white hover:bg-slate-100 transition-colors"
+                      className="flex-1 text-center py-2.5 text-sm font-semibold rounded-xl btn-contrast-cta transition-all"
                     >
                       Sign Up
                     </NextLink>

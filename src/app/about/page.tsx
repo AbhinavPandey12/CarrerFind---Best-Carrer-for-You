@@ -89,7 +89,7 @@ export default function AboutPage() {
       </div>
 
       {/* Core Philosophy Banner */}
-      <div className="rounded-3xl glass-panel p-8 sm:p-12 border border-slate-800 bg-gradient-to-r from-indigo-950/40 via-purple-950/30 to-slate-900 text-center space-y-4">
+      <div className="rounded-3xl glass-panel banner-indigo p-8 sm:p-12 border border-slate-800 text-center space-y-4">
         <span className="text-xs font-bold uppercase tracking-widest text-indigo-400 block">
           Platform North Star
         </span>

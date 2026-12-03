@@ -5,6 +5,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-5.21-2D3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
 [![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite)](https://www.sqlite.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?style=for-the-badge&logo=three.js)](https://threejs.org/)
 [![Recharts](https://img.shields.io/badge/Recharts-2.13-22c55e?style=for-the-badge&logo=d3.js)](https://recharts.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
@@ -52,6 +53,7 @@
    - [Database Diagnostics & Inspection Scripts](#database-diagnostics--inspection-scripts)
    - [Common Debugging Scenarios & Resolution Workflows](#common-debugging-scenarios--resolution-workflows)
 10. [Integrations Architecture](#-integrations-architecture)
+    - [Three.js Interactive 3D & Dual-Theme UI Layer](#threejs-interactive-3d--dual-theme-ui-layer)
     - [Recharts Visual Data Layer](#recharts-visual-data-layer)
     - [Prisma ORM & Embedded SQLite](#prisma-orm--embedded-sqlite)
     - [Cookie-Based JWT Authentication](#cookie-based-jwt-authentication)
@@ -102,7 +104,7 @@ graph TD
 
     subgraph NextServer["Next.js 14 App Router Framework"]
         RSC["React Server Components (SSR & SEO)<br/>• /careers/[slug]/page.tsx<br/>• /videos/page.tsx<br/>• /page.tsx"]
-        RCC["Client Components ('use client')<br/>• AssessmentPage.tsx (Recharts Dashboard)<br/>• CareerComparisonVisualizer.tsx<br/>• BookingModal.tsx<br/>• ChunkErrorRecovery.tsx"]
+        RCC["Client Components ('use client')<br/>• ThreeAmbientCanvas & ThreeHeroConstellation (Three.js)<br/>• AssessmentPage.tsx (Recharts Dashboard)<br/>• CareerComparisonVisualizer.tsx<br/>• BookingModal.tsx & ChunkErrorRecovery.tsx"]
         
         Middleware["Session & Auth Layer<br/>• HTTP-Only Cookie ('token')<br/>• JWT Signing & Verification (HS256)<br/>• Bcrypt Password Hashing"]
 
@@ -207,6 +209,7 @@ All packages are pinned in [`package.json`](file:///c:/Users/abhi%20vivobook/Des
 - **`bcryptjs` (`^2.4.3`)**: Password hashing and salt verification.
 - **`jsonwebtoken` (`^9.0.2`)**: JWT token creation, encoding, and cookie verification.
 - **`lucide-react` (`^0.453.0`)**: Modern iconography suite.
+- **`three` (`^0.187.0`) & `@types/three` (`^0.187.0`)**: WebGL 3D rendering engine and TypeScript types powering the theme-reactive ambient backdrop and hero career constellation.
 - **`recharts` (`^2.13.0`)**: Composable declarative charting library for React (Bar, Radar, Donut/Pie charts).
 - **`clsx` & `tailwind-merge` (`^2.x`)**: Utility-first CSS class concatenation.
 
@@ -652,10 +655,17 @@ npx prisma studio
 
 ## 🔌 Integrations Architecture
 
+### Three.js Interactive 3D & Dual-Theme UI Layer
+CareerFind integrates **Three.js** (`^0.187.0`) as a theme-reactive WebGL layer engineered for smooth performance and crisp readability in both **Dark** and **Light** modes:
+- **Global Ambient 3D Backdrop ([`src/components/ThreeAmbientCanvas.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/components/ThreeAmbientCanvas.tsx))**: Dynamically mounted in [`src/app/layout.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/layout.tsx) via [`src/components/ThreeSceneMount.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/components/ThreeSceneMount.tsx) (`ssr: false`). Renders a soft-sprite 3D particle field and distant geometric wireframes with subtle pointer parallax, `prefers-reduced-motion` support, tab-visibility pausing, and full GPU resource disposal on unmount.
+- **Interactive Hero Career Constellation ([`src/components/ThreeHeroConstellation.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/components/ThreeHeroConstellation.tsx))**: Embedded in the landing hero ([`src/app/page.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/page.tsx)), displaying three tilted orbital rings representing CareerFind's core career domains (Technology/Indigo, Business/Amber, Emerging/Emerald) with pulsing nodes and connecting filaments that respond to cursor motion.
+- **Live Dark & Light Theme Synchronization ([`src/lib/useThemeMode.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/lib/useThemeMode.ts))**: Observes `html.light` / `html.dark` class mutations and `'careerfind-theme-change'` events from [`Navbar.tsx`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/components/Navbar.tsx) to switch WebGL palettes, fog colors, opacity, and blending (`AdditiveBlending` in dark mode, `NormalBlending` in light mode) in real time without page reload.
+- **High-Contrast Light Mode Design System ([`src/app/globals.css`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/app/globals.css))**: Coordinates semantic surface tokens, `.btn-contrast-cta` / solid / tinted buttons, `.banner-*` containers, and [`src/lib/categoryBadge.ts`](file:///c:/Users/abhi%20vivobook/Desktop/CarrerFind/src/lib/categoryBadge.ts) result badges for WCAG-compliant legibility across all routes.
+
 ### Recharts Visual Data Layer
 - **Responsive Design**: All visualizations wrap in `<ResponsiveContainer width="100%" height={...}>`.
-- **Custom Tooltips**: Styled tooltips with dark slate themes and formatted currency/percentages.
-- **Accessible Colors**: Color palette designed for contrast and readability across dark backgrounds.
+- **Theme-Aware Tooltips & Palettes**: Powered by `useThemeMode()` (`chartPalette`) so grid lines, axis ticks, legends, tooltips, and series colors automatically adapt between Dark and Light themes.
+- **Accessible Colors**: Coordinated high-contrast color ramps across assessment results, side-by-side comparisons, and admin analytics dashboards.
 
 ### Prisma ORM & Embedded SQLite
 - **Embedded Storage**: Stored at `prisma/dev.db`.

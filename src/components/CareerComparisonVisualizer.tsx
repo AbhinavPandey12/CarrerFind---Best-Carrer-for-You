@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useThemeMode } from '@/lib/useThemeMode';
 import {
   X,
   Plus,
@@ -41,6 +42,7 @@ export default function CareerComparisonVisualizer({
   onAddCareer,
   onReplaceCareer,
 }: CareerComparisonVisualizerProps) {
+  const { isLight, chartPalette } = useThemeMode();
   const [selectedToAdd, setSelectedToAdd] = React.useState('');
 
   const handleAdd = () => {
@@ -54,7 +56,7 @@ export default function CareerComparisonVisualizer({
     (c) => !careers.some((current) => current.slug === c.slug)
   );
 
-  const colors = ['#6366f1', '#ec4899', '#10b981', '#f59e0b'];
+  const colors = chartPalette.series.slice(0, 4);
 
   const metrics = [
     { label: 'Technical Complexity', key: 'technicalComplexity', max: 10, unit: '/10' },
@@ -213,7 +215,7 @@ export default function CareerComparisonVisualizer({
                     >
                       <option value="" disabled>Replace...</option>
                       {remainingCareers.map((c) => (
-                        <option key={c.slug} value={c.slug} className="bg-slate-900 text-white">
+                        <option key={c.slug} value={c.slug}>
                           {c.title} ({c.category})
                         </option>
                       ))}
@@ -374,13 +376,20 @@ export default function CareerComparisonVisualizer({
                         return (
                           <div key={i} className="flex items-start gap-2 relative">
                             <div
-                              className="w-2.5 h-2.5 rounded-full border-2 shrink-0 mt-0.5 z-10 bg-slate-950"
-                              style={{ borderColor: color }}
+                              className="w-2.5 h-2.5 rounded-full border-2 shrink-0 mt-0.5 z-10"
+                              style={{ borderColor: color, backgroundColor: chartPalette.timelineNodeBg }}
                             />
                             <div className="min-w-0">
                               <p
                                 className="text-[11px] font-semibold leading-tight"
-                                style={{ color: i === 0 ? '#94a3b8' : i === stages.length - 1 ? color : '#cbd5e1' }}
+                                style={{
+                                  color:
+                                    i === 0
+                                      ? chartPalette.timelineMutedText
+                                      : i === stages.length - 1
+                                      ? color
+                                      : chartPalette.timelineText,
+                                }}
                               >
                                 {titlePart}
                               </p>
@@ -431,8 +440,15 @@ export default function CareerComparisonVisualizer({
           const SalaryTooltip = ({ active, payload, label }: any) => {
             if (active && payload && payload.length) {
               return (
-                <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs shadow-xl">
-                  <p className="text-white font-bold mb-1.5">{label}</p>
+                <div
+                  className="border rounded-xl p-3 text-xs shadow-xl"
+                  style={{
+                    backgroundColor: chartPalette.tooltipBg,
+                    borderColor: chartPalette.tooltipBorder,
+                    color: chartPalette.tooltipText,
+                  }}
+                >
+                  <p className="font-bold mb-1.5">{label}</p>
                   {payload.map((p: any, i: number) => (
                     <p key={i} style={{ color: p.color }} className="font-semibold">
                       {p.name.length > 24 ? p.name.slice(0, 22) + '…' : p.name}: ~${p.value}k/yr
@@ -447,14 +463,14 @@ export default function CareerComparisonVisualizer({
           return (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={salaryData} margin={{ top: 4, right: 10, left: -12, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                <XAxis dataKey="stage" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#64748b', fontSize: 10 }} unit="k" />
-                <Tooltip content={<SalaryTooltip />} cursor={{ fill: 'rgba(99,102,241,0.06)' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} vertical={false} />
+                <XAxis dataKey="stage" tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
+                <YAxis tick={{ fill: chartPalette.axisMutedColor, fontSize: 10 }} unit="k" />
+                <Tooltip content={<SalaryTooltip />} cursor={{ fill: chartPalette.cursorFill }} />
                 <Legend
                   wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
                   formatter={(val) => (
-                    <span style={{ color: '#cbd5e1' }}>{val.length > 22 ? val.slice(0, 20) + '…' : val}</span>
+                    <span style={{ color: chartPalette.legendColor }}>{val.length > 22 ? val.slice(0, 20) + '…' : val}</span>
                   )}
                 />
                 {careers.map((career, idx) => (
@@ -587,9 +603,16 @@ export default function CareerComparisonVisualizer({
           const SkillTooltip = ({ active, payload, label }: any) => {
             if (active && payload && payload.length) {
               return (
-                <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs shadow-xl">
-                  <p className="text-white font-bold">{label}</p>
-                  <p className="text-indigo-300 font-semibold mt-0.5">
+                <div
+                  className="border rounded-xl p-3 text-xs shadow-xl"
+                  style={{
+                    backgroundColor: chartPalette.tooltipBg,
+                    borderColor: chartPalette.tooltipBorder,
+                    color: chartPalette.tooltipText,
+                  }}
+                >
+                  <p className="font-bold">{label}</p>
+                  <p className="font-semibold mt-0.5" style={{ color: colors[0] }}>
                     Required in {payload[0]?.value} of {careers.length} careers
                   </p>
                 </div>
@@ -612,13 +635,20 @@ export default function CareerComparisonVisualizer({
                     </div>
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart data={techBarData} layout="vertical" margin={{ top: 2, right: 30, left: 10, bottom: 2 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-                        <XAxis type="number" domain={[0, careers.length]} tick={{ fill: '#64748b', fontSize: 10 }} allowDecimals={false} />
-                        <YAxis type="category" dataKey="skill" tick={{ fill: '#94a3b8', fontSize: 10 }} width={110} />
-                        <Tooltip content={<SkillTooltip />} cursor={{ fill: 'rgba(6,182,212,0.07)' }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} horizontal={false} />
+                        <XAxis type="number" domain={[0, careers.length]} tick={{ fill: chartPalette.axisMutedColor, fontSize: 10 }} allowDecimals={false} />
+                        <YAxis type="category" dataKey="skill" tick={{ fill: chartPalette.tickColor, fontSize: 10 }} width={110} />
+                        <Tooltip content={<SkillTooltip />} cursor={{ fill: 'rgba(6,182,212,0.08)' }} />
                         <Bar dataKey="count" radius={[0, 5, 5, 0]}>
                           {techBarData.map((_, i) => (
-                            <Cell key={i} fill={i === 0 ? '#06b6d4' : i < 3 ? '#22d3ee' : '#67e8f9'} />
+                            <Cell
+                              key={i}
+                              fill={
+                                isLight
+                                  ? i === 0 ? '#0e7490' : i < 3 ? '#0891b2' : '#0284c7'
+                                  : i === 0 ? '#06b6d4' : i < 3 ? '#22d3ee' : '#67e8f9'
+                              }
+                            />
                           ))}
                         </Bar>
                       </BarChart>
@@ -632,13 +662,20 @@ export default function CareerComparisonVisualizer({
                     </div>
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart data={softBarData} layout="vertical" margin={{ top: 2, right: 30, left: 10, bottom: 2 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-                        <XAxis type="number" domain={[0, careers.length]} tick={{ fill: '#64748b', fontSize: 10 }} allowDecimals={false} />
-                        <YAxis type="category" dataKey="skill" tick={{ fill: '#94a3b8', fontSize: 10 }} width={110} />
-                        <Tooltip content={<SkillTooltip />} cursor={{ fill: 'rgba(244,63,94,0.07)' }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} horizontal={false} />
+                        <XAxis type="number" domain={[0, careers.length]} tick={{ fill: chartPalette.axisMutedColor, fontSize: 10 }} allowDecimals={false} />
+                        <YAxis type="category" dataKey="skill" tick={{ fill: chartPalette.tickColor, fontSize: 10 }} width={110} />
+                        <Tooltip content={<SkillTooltip />} cursor={{ fill: 'rgba(244,63,94,0.08)' }} />
                         <Bar dataKey="count" radius={[0, 5, 5, 0]}>
                           {softBarData.map((_, i) => (
-                            <Cell key={i} fill={i === 0 ? '#f43f5e' : i < 3 ? '#fb7185' : '#fda4af'} />
+                            <Cell
+                              key={i}
+                              fill={
+                                isLight
+                                  ? i === 0 ? '#be123c' : i < 3 ? '#e11d48' : '#db2777'
+                                  : i === 0 ? '#f43f5e' : i < 3 ? '#fb7185' : '#fda4af'
+                              }
+                            />
                           ))}
                         </Bar>
                       </BarChart>

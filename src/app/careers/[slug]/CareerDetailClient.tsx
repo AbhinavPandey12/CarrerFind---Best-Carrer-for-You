@@ -7,6 +7,7 @@ import VideoModal from '@/components/VideoModal';
 import BookingModal from '@/components/BookingModal';
 import ShadowingAuthGate from '@/components/ShadowingAuthGate';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
+import { getCareerCategoryBadgeClass } from '@/lib/categoryBadge';
 import {
   Compass,
   ArrowLeft,
@@ -276,7 +277,7 @@ export default function CareerDetailClient({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full badge-tech">
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full ${getCareerCategoryBadgeClass(career.category)}`}>
                 {career.category}
               </span>
               <span className="text-xs text-slate-400">•</span>

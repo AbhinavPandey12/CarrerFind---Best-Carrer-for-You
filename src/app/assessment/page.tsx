@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { track, trackError } from '@/lib/telemetry';
+import { useThemeMode } from '@/lib/useThemeMode';
+import { getCareerCategoryBadgeClass } from '@/lib/categoryBadge';
 import {
   ASSESSMENT_QUESTIONS,
   AssessmentAnswerState,
@@ -59,6 +61,7 @@ import {
 } from 'recharts';
 
 export default function AssessmentPage() {
+  const { isLight, chartPalette } = useThemeMode();
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [answers, setAnswers] = useState<AssessmentAnswerState>({
     technicalOrientation: [],
@@ -397,7 +400,7 @@ export default function AssessmentPage() {
         /* RESULTS DASHBOARD */
         <div className="space-y-10 animate-in fade-in duration-300">
           {/* Header & Archetype Banner */}
-          <div className="rounded-2xl sm:rounded-3xl glass-panel p-5 sm:p-8 md:p-12 border border-slate-800 relative overflow-hidden bg-gradient-to-r from-indigo-950/40 via-purple-950/20 to-slate-900">
+          <div className="rounded-2xl sm:rounded-3xl glass-panel banner-indigo p-5 sm:p-8 md:p-12 border border-slate-800 relative overflow-hidden">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <div className="flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider">
@@ -499,15 +502,22 @@ export default function AssessmentPage() {
                   if (active && payload && payload.length) {
                     const data = payload[0].payload;
                     return (
-                      <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs shadow-xl space-y-1">
+                      <div
+                        className="rounded-xl p-3 text-xs shadow-xl space-y-1 border"
+                        style={{
+                          backgroundColor: chartPalette.tooltipBg,
+                          borderColor: chartPalette.tooltipBorder,
+                          color: chartPalette.tooltipText,
+                        }}
+                      >
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-bold text-white">{data.fullDimension}</span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-950/80 border border-indigo-500/30 text-indigo-300">
+                          <span className="font-bold">{data.fullDimension}</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
                             {data.level}
                           </span>
                         </div>
-                        <p className="text-indigo-400 font-extrabold text-sm">{data.score} / 10</p>
-                        <p className="text-[11px] text-slate-400">{data.description}</p>
+                        <p className="font-extrabold text-sm" style={{ color: chartPalette.radarStroke }}>{data.score} / 10</p>
+                        <p className="text-[11px]" style={{ color: chartPalette.tooltipMuted }}>{data.description}</p>
                       </div>
                     );
                   }
@@ -538,24 +548,24 @@ export default function AssessmentPage() {
                       <div className="lg:col-span-5 flex flex-col items-center justify-center">
                         <ResponsiveContainer width="100%" height={290}>
                           <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarChartData}>
-                            <PolarGrid stroke="#334155" strokeDasharray="3 3" />
+                            <PolarGrid stroke={chartPalette.gridStroke} strokeDasharray="3 3" />
                             <PolarAngleAxis
                               dataKey="dimension"
-                              tick={{ fill: '#cbd5e1', fontSize: 10, fontWeight: 600 }}
+                              tick={{ fill: chartPalette.tickColor, fontSize: 10, fontWeight: 600 }}
                             />
                             <PolarRadiusAxis
                               angle={90}
                               domain={[0, 10]}
-                              tick={{ fill: '#64748b', fontSize: 9 }}
+                              tick={{ fill: chartPalette.axisMutedColor, fontSize: 9 }}
                               tickCount={6}
                               axisLine={false}
                             />
                             <Radar
                               name="Your Profile"
                               dataKey="score"
-                              stroke="#818cf8"
-                              fill="#6366f1"
-                              fillOpacity={0.28}
+                              stroke={chartPalette.radarStroke}
+                              fill={chartPalette.radarFill}
+                              fillOpacity={chartPalette.radarFillOpacity}
                               strokeWidth={2}
                             />
                             <Tooltip content={<CustomCharacteristicsTooltip />} />
@@ -713,7 +723,7 @@ export default function AssessmentPage() {
               SECTION 2: TOP CAREER RECOMMENDATION
           ═══════════════════════════════════════════════════════ */}
           {resultData.topCareers?.[0] && (
-            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl glass-panel border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-purple-950/20 to-slate-900 space-y-5 relative overflow-hidden">
+            <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl glass-panel banner-indigo border border-indigo-500/30 space-y-5 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center shrink-0">
@@ -729,7 +739,7 @@ export default function AssessmentPage() {
                 <div className="flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="text-xl sm:text-2xl font-extrabold text-white">{resultData.topCareers[0].title}</h4>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full badge-tech">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${getCareerCategoryBadgeClass(resultData.topCareers[0].category)}`}>
                       {resultData.topCareers[0].category}
                     </span>
                   </div>
@@ -822,8 +832,8 @@ export default function AssessmentPage() {
             const totalPossessed = top10.reduce((sum, c) => sum + (c.possessedSkills?.length || 0), 0);
             const totalMissing = top10.reduce((sum, c) => sum + (c.missingSkills?.length || 0), 0);
             const donutData = [
-              { name: 'Skills You Have', value: totalPossessed, fill: '#10b981' },
-              { name: 'Skills to Develop', value: totalMissing, fill: '#6366f1' },
+              { name: 'Skills You Have', value: totalPossessed, fill: isLight ? '#059669' : '#10b981' },
+              { name: 'Skills to Develop', value: totalMissing, fill: isLight ? '#4f46e5' : '#6366f1' },
             ];
 
             // Salary trajectory grouped bar data (top 5 careers)
@@ -834,13 +844,20 @@ export default function AssessmentPage() {
               Senior: Math.round((c.seniorSalaryMin + c.seniorSalaryMax) / 2),
             }));
 
-            const radarColors = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#06b6d4'];
+            const radarColors = chartPalette.series;
 
             const CustomTooltip = ({ active, payload, label }: any) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs shadow-xl">
-                    <p className="text-white font-bold mb-1">{payload[0]?.payload?.fullName || label}</p>
+                  <div
+                    className="border rounded-xl p-3 text-xs shadow-xl"
+                    style={{
+                      backgroundColor: chartPalette.tooltipBg,
+                      borderColor: chartPalette.tooltipBorder,
+                      color: chartPalette.tooltipText,
+                    }}
+                  >
+                    <p className="font-bold mb-1">{payload[0]?.payload?.fullName || label}</p>
                     {payload.map((p: any, i: number) => (
                       <p key={i} style={{ color: p.color }} className="font-semibold">
                         {p.name}: {p.name === 'score' ? `${p.value}%` : `$${p.value}k`}
@@ -855,8 +872,15 @@ export default function AssessmentPage() {
             const SalaryTooltip = ({ active, payload, label }: any) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs shadow-xl">
-                    <p className="text-white font-bold mb-1">{label}</p>
+                  <div
+                    className="border rounded-xl p-3 text-xs shadow-xl"
+                    style={{
+                      backgroundColor: chartPalette.tooltipBg,
+                      borderColor: chartPalette.tooltipBorder,
+                      color: chartPalette.tooltipText,
+                    }}
+                  >
+                    <p className="font-bold mb-1">{label}</p>
                     {payload.map((p: any, i: number) => (
                       <p key={i} style={{ color: p.color }} className="font-semibold">
                         {p.name}: ~${p.value}k/yr
@@ -894,21 +918,29 @@ export default function AssessmentPage() {
                     </div>
                     <ResponsiveContainer width="100%" height={260}>
                       <BarChart data={barData} margin={{ top: 4, right: 8, left: -20, bottom: 60 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} vertical={false} />
                         <XAxis
                           dataKey="name"
-                          tick={{ fill: '#94a3b8', fontSize: 10 }}
+                          tick={{ fill: chartPalette.tickColor, fontSize: 10 }}
                           angle={-38}
                           textAnchor="end"
                           interval={0}
                         />
-                        <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} unit="%" />
-                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(99,102,241,0.08)' }} />
+                        <YAxis domain={[0, 100]} tick={{ fill: chartPalette.axisMutedColor, fontSize: 10 }} unit="%" />
+                        <Tooltip content={<CustomTooltip />} cursor={{ fill: chartPalette.cursorFill }} />
                         <Bar dataKey="score" radius={[6, 6, 0, 0]} name="score">
                           {barData.map((_, i) => (
                             <Cell
                               key={i}
-                              fill={i === 0 ? '#6366f1' : i <= 2 ? '#8b5cf6' : i <= 5 ? '#a78bfa' : '#c4b5fd'}
+                              fill={
+                                i === 0
+                                  ? chartPalette.barRamp[0]
+                                  : i <= 2
+                                  ? chartPalette.barRamp[1]
+                                  : i <= 5
+                                  ? chartPalette.barRamp[2]
+                                  : chartPalette.barRamp[3]
+                              }
                             />
                           ))}
                         </Bar>
@@ -942,7 +974,13 @@ export default function AssessmentPage() {
                           </Pie>
                           <Tooltip
                             formatter={(val: any) => [`${val} skills`, '']}
-                            contentStyle={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '12px', fontSize: '11px' }}
+                            contentStyle={{
+                              background: chartPalette.tooltipBg,
+                              border: `1px solid ${chartPalette.tooltipBorder}`,
+                              borderRadius: '12px',
+                              fontSize: '11px',
+                              color: chartPalette.tooltipText,
+                            }}
                           />
                         </PieChart>
                       </ResponsiveContainer>
@@ -980,17 +1018,17 @@ export default function AssessmentPage() {
                     </div>
                     <ResponsiveContainer width="100%" height={240}>
                       <BarChart data={salaryData} margin={{ top: 4, right: 8, left: -16, bottom: 50 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                        <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} angle={-30} textAnchor="end" interval={0} />
-                        <YAxis tick={{ fill: '#64748b', fontSize: 10 }} unit="k" />
-                        <Tooltip content={<SalaryTooltip />} cursor={{ fill: 'rgba(99,102,241,0.06)' }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} vertical={false} />
+                        <XAxis dataKey="name" tick={{ fill: chartPalette.tickColor, fontSize: 10 }} angle={-30} textAnchor="end" interval={0} />
+                        <YAxis tick={{ fill: chartPalette.axisMutedColor, fontSize: 10 }} unit="k" />
+                        <Tooltip content={<SalaryTooltip />} cursor={{ fill: chartPalette.cursorFill }} />
                         <Legend
                           wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
-                          formatter={(val) => <span style={{ color: '#94a3b8' }}>{val}</span>}
+                          formatter={(val) => <span style={{ color: chartPalette.legendColor }}>{val}</span>}
                         />
-                        <Bar dataKey="Entry" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Mid" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Senior" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="Entry" fill={isLight ? '#4338ca' : '#6366f1'} radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="Mid" fill={isLight ? '#7c3aed' : '#8b5cf6'} radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="Senior" fill={isLight ? '#d97706' : '#f59e0b'} radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -1005,8 +1043,8 @@ export default function AssessmentPage() {
                     </div>
                     <ResponsiveContainer width="100%" height={240}>
                       <RadarChart cx="50%" cy="50%" outerRadius="68%" data={radarData}>
-                        <PolarGrid stroke="#1e293b" />
-                        <PolarAngleAxis dataKey="dimension" tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                        <PolarGrid stroke={chartPalette.gridStroke} />
+                        <PolarAngleAxis dataKey="dimension" tick={{ fill: chartPalette.tickColor, fontSize: 10 }} />
                         <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                         {top5.map((c, i) => (
                           <Radar
@@ -1015,16 +1053,22 @@ export default function AssessmentPage() {
                             dataKey={`career${i}`}
                             stroke={radarColors[i]}
                             fill={radarColors[i]}
-                            fillOpacity={0.12}
-                            strokeWidth={1.5}
+                            fillOpacity={isLight ? 0.16 : 0.12}
+                            strokeWidth={1.75}
                           />
                         ))}
                         <Legend
                           wrapperStyle={{ fontSize: '10px' }}
-                          formatter={(val) => <span style={{ color: '#94a3b8' }}>{val}</span>}
+                          formatter={(val) => <span style={{ color: chartPalette.legendColor }}>{val}</span>}
                         />
                         <Tooltip
-                          contentStyle={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '12px', fontSize: '11px' }}
+                          contentStyle={{
+                            background: chartPalette.tooltipBg,
+                            border: `1px solid ${chartPalette.tooltipBorder}`,
+                            borderRadius: '12px',
+                            fontSize: '11px',
+                            color: chartPalette.tooltipText,
+                          }}
                         />
                       </RadarChart>
                     </ResponsiveContainer>
@@ -1087,7 +1131,7 @@ export default function AssessmentPage() {
                       <div className="flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-white">{career.title}</span>
-                          <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full badge-tech">
+                          <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${getCareerCategoryBadgeClass(career.category)}`}>
                             {career.category}
                           </span>
                           <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${fcClass}`}>
@@ -1181,7 +1225,7 @@ export default function AssessmentPage() {
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-base sm:text-lg font-bold text-white">{rec.title}</h4>
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full badge-tech">
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${getCareerCategoryBadgeClass(rec.category)}`}>
                           {rec.category}
                         </span>
                       </div>
@@ -1255,7 +1299,7 @@ export default function AssessmentPage() {
           </div>
 
           {/* Bottom Download Report & Actions Banner */}
-          <div className="p-6 sm:p-8 rounded-2xl sm:rounded-3xl glass-panel border border-indigo-500/30 bg-gradient-to-r from-indigo-950/50 via-slate-900 to-purple-950/40 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+          <div className="p-6 sm:p-8 rounded-2xl sm:rounded-3xl glass-panel banner-indigo border border-indigo-500/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
             <div className="space-y-1.5 text-center md:text-left">
               <div className="flex items-center justify-center md:justify-start gap-2 text-indigo-400 text-xs font-bold uppercase tracking-wider">
                 <FileText className="w-4 h-4" />

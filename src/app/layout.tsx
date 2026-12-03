@@ -4,6 +4,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ChunkErrorRecovery from '@/components/ChunkErrorRecovery';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
+import { AmbientThreeBackdrop } from '@/components/ThreeSceneMount';
 import {
   SITE_NAME,
   SITE_URL,
@@ -131,9 +132,12 @@ export default function RootLayout({
         />
         <ChunkErrorRecovery />
         <AnalyticsTracker />
+        <AmbientThreeBackdrop />
         <Navbar />
-        <main className="flex-1 w-full">{children}</main>
-        <Footer />
+        <main className="relative z-10 flex-1 w-full">{children}</main>
+        <div className="relative z-10">
+          <Footer />
+        </div>
       </body>
     </html>
   );

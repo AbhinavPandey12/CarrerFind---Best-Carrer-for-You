@@ -492,7 +492,7 @@ export default function HomeClientSections({
 
       {/* SECTION 8: Professional Community CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-gradient-to-r from-indigo-900/60 via-purple-900/40 to-slate-900/80 border border-indigo-500/30 p-6 sm:p-10 md:p-14 text-center relative overflow-hidden shadow-2xl">
+        <div className="rounded-3xl banner-indigo border border-indigo-500/30 p-6 sm:p-10 md:p-14 text-center relative overflow-hidden shadow-2xl">
           <div className="max-w-3xl mx-auto space-y-5">
             <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider block">
               Give Back To The Next Generation
@@ -506,7 +506,7 @@ export default function HomeClientSections({
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/auth/login?mode=signup&role=MENTOR"
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-xs sm:text-sm font-bold bg-white text-slate-950 hover:bg-slate-100 transition-all shadow-lg hover:scale-105"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-xs sm:text-sm font-bold btn-contrast-cta transition-all shadow-lg hover:scale-105"
               >
                 Become a Verified Mentor
               </Link>

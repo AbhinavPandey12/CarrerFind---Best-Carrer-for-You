@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import CareerCard from '@/components/CareerCard';
 import HomeClientSections from './HomeClientSections';
+import { HeroThreeConstellation } from '@/components/ThreeSceneMount';
 import { logger, formatError } from '@/lib/logger';
 import {
   buildMetadata,
@@ -133,7 +134,9 @@ export default async function HomePage() {
       />
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-32">
-        {/* Glow Background blobs */}
+        {/* Interactive Theme-Reactive 3D Career Constellation */}
+        <HeroThreeConstellation />
+        {/* Soft Glow Background blobs */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-indigo-600/15 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute top-1/3 right-10 w-[400px] h-[400px] bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
 

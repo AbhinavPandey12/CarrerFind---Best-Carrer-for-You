@@ -103,7 +103,7 @@ export default function MentorDashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
       {/* Mentor Header & Stats Banner */}
-      <div className="rounded-2xl sm:rounded-3xl glass-panel p-5 sm:p-8 md:p-10 border border-slate-800 bg-gradient-to-r from-emerald-950/40 via-indigo-950/20 to-slate-900">
+      <div className="rounded-2xl sm:rounded-3xl glass-panel banner-emerald p-5 sm:p-8 md:p-10 border border-slate-800">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">

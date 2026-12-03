@@ -20,7 +20,7 @@ export default function ShadowingAuthGate({
 
   return (
     <div className="max-w-2xl mx-auto py-8 sm:py-12">
-      <div className="rounded-3xl glass-panel p-6 sm:p-10 border border-emerald-500/30 bg-gradient-to-br from-emerald-950/25 via-slate-900 to-indigo-950/20 text-center space-y-6">
+      <div className="rounded-3xl glass-panel banner-emerald p-6 sm:p-10 border border-emerald-500/30 text-center space-y-6">
         <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
           <Lock className="w-7 h-7" />
         </div>

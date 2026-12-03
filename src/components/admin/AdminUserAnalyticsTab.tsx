@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useThemeMode } from '@/lib/useThemeMode';
 import {
   BarChart,
   Bar,
@@ -57,6 +58,7 @@ export default function AdminUserAnalyticsTab({
   onRangeChange,
   onCategoryChange,
 }: AdminUserAnalyticsTabProps) {
+  const { isLight, chartPalette } = useThemeMode();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'totalClicks' | 'studentClicks' | 'mentorClicks'>('totalClicks');
 
@@ -283,28 +285,28 @@ export default function AdminUserAnalyticsTab({
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={topChartData} margin={{ top: 10, right: 16, left: 0, bottom: 36 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={{ fill: chartPalette.tickColor, fontSize: 11 }}
                 angle={-18}
                 textAnchor="end"
                 interval={0}
                 height={60}
               />
-              <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
+              <YAxis tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
+                  backgroundColor: chartPalette.tooltipBg,
+                  border: `1px solid ${chartPalette.tooltipBorder}`,
                   borderRadius: '12px',
                   fontSize: '12px',
-                  color: '#f8fafc',
+                  color: chartPalette.tooltipText,
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
-              <Bar dataKey="Students" fill="#6366f1" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Host / Mentors" fill="#10b981" radius={[6, 6, 0, 0]} />
+              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} formatter={(v) => <span style={{ color: chartPalette.legendColor }}>{v}</span>} />
+              <Bar dataKey="Students" fill={isLight ? '#4f46e5' : '#6366f1'} radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Host / Mentors" fill={isLight ? '#059669' : '#10b981'} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -542,25 +544,25 @@ export default function AdminUserAnalyticsTab({
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={cohortComparison} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="day" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                  <YAxis unit="%" domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} />
+                  <XAxis dataKey="day" tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
+                  <YAxis unit="%" domain={[0, 100]} tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: '1px solid #334155',
+                      backgroundColor: chartPalette.tooltipBg,
+                      border: `1px solid ${chartPalette.tooltipBorder}`,
                       borderRadius: '12px',
                       fontSize: '12px',
-                      color: '#f8fafc',
+                      color: chartPalette.tooltipText,
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} formatter={(v) => <span style={{ color: chartPalette.legendColor }}>{v}</span>} />
                   <Area
                     type="monotone"
                     dataKey="studentRetentionPct"
                     name="Students (%)"
-                    stroke="#6366f1"
-                    fill="#6366f1"
+                    stroke={isLight ? '#4f46e5' : '#6366f1'}
+                    fill={isLight ? '#4f46e5' : '#6366f1'}
                     fillOpacity={0.22}
                     strokeWidth={2.5}
                   />
@@ -568,8 +570,8 @@ export default function AdminUserAnalyticsTab({
                     type="monotone"
                     dataKey="mentorRetentionPct"
                     name="Host / Mentors (%)"
-                    stroke="#10b981"
-                    fill="#10b981"
+                    stroke={isLight ? '#059669' : '#10b981'}
+                    fill={isLight ? '#059669' : '#10b981'}
                     fillOpacity={0.18}
                     strokeWidth={2.5}
                   />
@@ -591,24 +593,24 @@ export default function AdminUserAnalyticsTab({
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={dailyTrend} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="label" tick={{ fill: '#94a3b8', fontSize: 11 }} minTickGap={18} />
-                  <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} />
+                  <XAxis dataKey="label" tick={{ fill: chartPalette.tickColor, fontSize: 11 }} minTickGap={18} />
+                  <YAxis tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: '1px solid #334155',
+                      backgroundColor: chartPalette.tooltipBg,
+                      border: `1px solid ${chartPalette.tooltipBorder}`,
                       borderRadius: '12px',
                       fontSize: '12px',
-                      color: '#f8fafc',
+                      color: chartPalette.tooltipText,
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} formatter={(v) => <span style={{ color: chartPalette.legendColor }}>{v}</span>} />
                   <Line
                     type="monotone"
                     dataKey="studentClicks"
                     name="Student Clicks"
-                    stroke="#6366f1"
+                    stroke={isLight ? '#4f46e5' : '#6366f1'}
                     strokeWidth={2.5}
                     dot={false}
                   />
@@ -616,7 +618,7 @@ export default function AdminUserAnalyticsTab({
                     type="monotone"
                     dataKey="mentorClicks"
                     name="Host / Mentor Clicks"
-                    stroke="#10b981"
+                    stroke={isLight ? '#059669' : '#10b981'}
                     strokeWidth={2.5}
                     dot={false}
                   />
@@ -640,21 +642,21 @@ export default function AdminUserAnalyticsTab({
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={durationChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="bucket" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.gridStroke} />
+                <XAxis dataKey="bucket" tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
+                <YAxis tick={{ fill: chartPalette.tickColor, fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: '1px solid #334155',
+                    backgroundColor: chartPalette.tooltipBg,
+                    border: `1px solid ${chartPalette.tooltipBorder}`,
                     borderRadius: '12px',
                     fontSize: '12px',
-                    color: '#f8fafc',
+                    color: chartPalette.tooltipText,
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="Students" fill="#818cf8" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Host / Mentors" fill="#34d399" radius={[6, 6, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: '12px' }} formatter={(v) => <span style={{ color: chartPalette.legendColor }}>{v}</span>} />
+                <Bar dataKey="Students" fill={isLight ? '#4f46e5' : '#818cf8'} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Host / Mentors" fill={isLight ? '#059669' : '#34d399'} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
