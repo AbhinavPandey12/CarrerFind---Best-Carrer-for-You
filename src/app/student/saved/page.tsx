@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import CareerCard from '@/components/CareerCard';
-import VideoModal from '@/components/VideoModal';
 import { track, trackError } from '@/lib/telemetry';
 import { Bookmark, Video, Compass, ArrowLeft } from 'lucide-react';
+
+const VideoModal = dynamic(() => import('@/components/VideoModal'), { ssr: false });
 
 export default function StudentSavedPage() {
   const [savedCareers, setSavedCareers] = useState<any[]>([]);
@@ -14,11 +16,13 @@ export default function StudentSavedPage() {
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
         setLoading(true);
-        const res = await fetch('/api/student/dashboard');
+        const res = await fetch('/api/student/dashboard', { signal: controller.signal });
         const json = await res.json();
+        if (controller.signal.aborted) return;
         setSavedCareers(json.savedCareers || []);
         setBookmarkedVideos(json.bookmarkedVideos || []);
         track('saved_portfolio_viewed', {
@@ -26,13 +30,17 @@ export default function StudentSavedPage() {
           bookmarkedVideosCount: json.bookmarkedVideos?.length || 0,
         });
       } catch (e: any) {
+        if (e?.name === 'AbortError') return;
         trackError(e, { component: 'StudentSavedPage', action: 'fetchData' });
         console.error(e);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
     fetchData();
+    return () => controller.abort();
   }, []);
 
   return (
@@ -104,6 +112,8 @@ export default function StudentSavedPage() {
                   <img
                     src={`https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg`}
                     alt={v.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                   <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] text-white">
@@ -122,11 +132,13 @@ export default function StudentSavedPage() {
         )}
       </div>
 
-      <VideoModal
-        video={selectedVideo}
-        isOpen={!!selectedVideo}
-        onClose={() => setSelectedVideo(null)}
-      />
+      {selectedVideo && (
+        <VideoModal
+          video={selectedVideo}
+          isOpen={!!selectedVideo}
+          onClose={() => setSelectedVideo(null)}
+        />
+      )}
     </div>
   );
 }

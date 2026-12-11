@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import CareerComparisonVisualizer from '@/components/CareerComparisonVisualizer';
 import { track, trackError } from '@/lib/telemetry';
+import { cachedFetchJson } from '@/lib/perf';
 import { BarChart3, Compass } from 'lucide-react';
 import Link from 'next/link';
 
@@ -15,11 +16,15 @@ function CompareContent() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchCareers = async () => {
       try {
         setLoading(true);
-        const res = await fetch('/api/careers');
-        const data = await res.json();
+        const data = await cachedFetchJson<{ careers?: any[] }>('/api/careers', {
+          ttlMs: 30000,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
         const list = data.careers || [];
         setAllCareers(list);
 
@@ -34,37 +39,42 @@ function CompareContent() {
         setComparedCareers(selected.length >= 2 ? selected : list.slice(0, 3));
         track('compare_viewed', { initialCount: selected.length });
       } catch (e: any) {
+        if (e?.name === 'AbortError') return;
         trackError(e, { component: 'ComparePage', action: 'fetchCareers' });
         console.error(e);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
     fetchCareers();
+    return () => controller.abort();
   }, [searchParams]);
 
-  const handleAddCareer = (slug: string) => {
-    if (comparedCareers.length >= 4) return;
-    const target = allCareers.find((c) => c.slug === slug);
-    if (target && !comparedCareers.some((c) => c.slug === slug)) {
+  const handleAddCareer = useCallback((slug: string) => {
+    setComparedCareers((prev) => {
+      if (prev.length >= 4 || prev.some((c) => c.slug === slug)) return prev;
+      const target = allCareers.find((c) => c.slug === slug);
+      if (!target) return prev;
       track('compare_career_added', { slug });
-      setComparedCareers([...comparedCareers, target]);
-    }
-  };
+      return [...prev, target];
+    });
+  }, [allCareers]);
 
-  const handleRemoveCareer = (slug: string) => {
+  const handleRemoveCareer = useCallback((slug: string) => {
     track('compare_career_removed', { slug });
     setComparedCareers((prev) => prev.filter((c) => c.slug !== slug));
-  };
+  }, []);
 
-  const handleReplaceCareer = (oldSlug: string, newSlug: string) => {
+  const handleReplaceCareer = useCallback((oldSlug: string, newSlug: string) => {
     const target = allCareers.find((c) => c.slug === newSlug);
     if (!target) return;
     track('compare_career_replaced', { oldSlug, newSlug });
     setComparedCareers((prev) =>
       prev.map((c) => (c.slug === oldSlug ? target : c))
     );
-  };
+  }, [allCareers]);
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-10 sm:py-16 space-y-8">

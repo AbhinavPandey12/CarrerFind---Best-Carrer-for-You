@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { track, trackError } from '@/lib/telemetry';
 import {
   GraduationCap,
@@ -24,8 +25,9 @@ import {
   Trash2,
   AlertCircle,
 } from 'lucide-react';
-import BookingModal from '@/components/BookingModal';
 import ProfileAvatar from '@/components/ProfileAvatar';
+
+const BookingModal = dynamic(() => import('@/components/BookingModal'), { ssr: false });
 
 export default function StudentDashboardPage() {
   const [data, setData] = useState<any | null>(null);
@@ -80,11 +82,12 @@ export default function StudentDashboardPage() {
     }
   };
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = useCallback(async (signal?: AbortSignal) => {
     try {
       setLoading(true);
-      const res = await fetch('/api/student/dashboard');
+      const res = await fetch('/api/student/dashboard', { signal });
       const json = await res.json();
+      if (signal?.aborted) return;
       setData(json);
       track('student_dashboard_viewed', {
         hasAssessment: !!json.assessmentResult,
@@ -92,16 +95,21 @@ export default function StudentDashboardPage() {
         savedCareersCount: json.savedCareers?.length || 0,
       });
     } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       trackError(e, { component: 'StudentDashboard', action: 'fetchDashboard' });
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchDashboard();
-  }, []);
+    const controller = new AbortController();
+    fetchDashboard(controller.signal);
+    return () => controller.abort();
+  }, [fetchDashboard]);
 
   if (loading) {
     return (
@@ -502,6 +510,8 @@ export default function StudentDashboardPage() {
                     <img
                       src={`https://img.youtube.com/vi/${v.youtubeId}/default.jpg`}
                       alt={v.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-12 h-8 rounded-lg object-cover"
                     />
                     <div className="overflow-hidden">
@@ -571,12 +581,14 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Booking Modal */}
-      <BookingModal
-        mentor={selectedMentor}
-        isOpen={!!selectedMentor}
-        onClose={() => setSelectedMentor(null)}
-        onSuccess={fetchDashboard}
-      />
+      {selectedMentor && (
+        <BookingModal
+          mentor={selectedMentor}
+          isOpen={!!selectedMentor}
+          onClose={() => setSelectedMentor(null)}
+          onSuccess={() => fetchDashboard()}
+        />
+      )}
     </div>
   );
 }

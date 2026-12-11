@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -18,21 +18,14 @@ interface CareerPageProps {
   params: { slug: string };
 }
 
-export async function generateMetadata({ params }: CareerPageProps): Promise<Metadata> {
-  const career = await prisma.career.findUnique({
-    where: { slug: params.slug },
-    select: {
-      slug: true,
-      title: true,
-      category: true,
-      industry: true,
-      shortDescription: true,
-      entrySalaryMin: true,
-      seniorSalaryMax: true,
-      typicalWorkEnvironment: true,
-      futureDemandOutlook: true,
-    },
+const getCareerBySlug = cache(async (slug: string) => {
+  return prisma.career.findUnique({
+    where: { slug },
   });
+});
+
+export async function generateMetadata({ params }: CareerPageProps): Promise<Metadata> {
+  const career = await getCareerBySlug(params.slug);
 
   if (!career) {
     return buildMetadata({
@@ -66,26 +59,43 @@ export async function generateMetadata({ params }: CareerPageProps): Promise<Met
 export default async function CareerDetailPage({ params }: CareerPageProps) {
   const { slug } = params;
 
-  const career = await prisma.career.findUnique({
-    where: { slug },
-  });
+  const career = await getCareerBySlug(slug);
 
   if (!career) {
     notFound();
   }
 
-  // Fetch related videos (exact slug first, then category fallback, ensuring every profile has videos)
-  let relatedVideos = await prisma.video.findMany({
-    where: { professionSlug: slug },
-  });
+  const categoryWord = career.category.split('&')[0].trim();
+  const industryWord = career.industry.split(/[,/&]/)[0].trim();
+
+  // Fetch exact slug videos and matching verified mentors in parallel
+  let [relatedVideos, relatedMentors] = await Promise.all([
+    prisma.video.findMany({
+      where: { professionSlug: slug },
+    }),
+    prisma.mentorProfile.findMany({
+      where: {
+        isVerified: true,
+        OR: [
+          { industry: { contains: industryWord } },
+          { industry: { contains: categoryWord } },
+          { title: { contains: career.title.split(/[\s/]/)[0] } },
+        ],
+      },
+      take: 3,
+      include: {
+        user: { select: { id: true, name: true, gender: true, headline: true, location: true } },
+        availabilitySlots: { where: { isBooked: false } },
+      },
+    }),
+  ]);
 
   if (relatedVideos.length === 0) {
-    const categoryPrefix = career.category.split('&')[0].trim();
     relatedVideos = await prisma.video.findMany({
       where: {
         OR: [
           { category: career.category },
-          { category: { contains: categoryPrefix } },
+          { category: { contains: categoryWord } },
         ],
       },
       take: 2,
@@ -98,26 +108,6 @@ export default async function CareerDetailPage({ params }: CareerPageProps) {
       take: 2,
     });
   }
-
-  // Fetch verified mentors in this industry or category, ensuring every profile has mentors
-  const categoryWord = career.category.split('&')[0].trim();
-  const industryWord = career.industry.split(/[,/&]/)[0].trim();
-
-  let relatedMentors = await prisma.mentorProfile.findMany({
-    where: {
-      isVerified: true,
-      OR: [
-        { industry: { contains: industryWord } },
-        { industry: { contains: categoryWord } },
-        { title: { contains: career.title.split(/[\s/]/)[0] } },
-      ],
-    },
-    take: 3,
-    include: {
-      user: { select: { id: true, name: true, gender: true, headline: true, location: true } },
-      availabilitySlots: { where: { isBooked: false } },
-    },
-  });
 
   if (relatedMentors.length === 0) {
     relatedMentors = await prisma.mentorProfile.findMany({

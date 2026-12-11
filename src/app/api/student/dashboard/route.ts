@@ -15,6 +15,14 @@ export async function GET() {
       // Default to Alex Chen for instant demo evaluation
       const defaultStudent = await prisma.user.findFirst({
         where: { role: 'STUDENT' },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          gender: true,
+          headline: true,
+        },
       });
       user = defaultStudent as any;
       log.info('Student Dashboard: using demo student fallback', { studentId: user?.id });
@@ -143,9 +151,12 @@ export async function GET() {
 
     // Map bookmarked videos
     const videoIds = bookmarkedVideos.map((b) => b.videoId);
-    const detailedVideos = await prisma.video.findMany({
-      where: { id: { in: videoIds } },
-    });
+    const detailedVideos =
+      videoIds.length > 0
+        ? await prisma.video.findMany({
+            where: { id: { in: videoIds } },
+          })
+        : [];
 
     // Compute student exploration progress score (out of 100)
     let progressScore = 20; // registered

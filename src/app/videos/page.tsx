@@ -1,8 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import VideoModal from '@/components/VideoModal';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
+import {
+  useDebouncedValue,
+  useIncrementalSlice,
+  cachedFetchJson,
+  invalidateFetchCache,
+} from '@/lib/perf';
+
+const VideoModal = dynamic(() => import('@/components/VideoModal'), { ssr: false });
 import {
   Video,
   Play,
@@ -21,6 +29,89 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+const VideoCard = React.memo(function VideoCard({
+  video,
+  isBookmarked,
+  onSelect,
+  onToggleBookmark,
+}: {
+  video: any;
+  isBookmarked: boolean;
+  onSelect: (video: any) => void;
+  onToggleBookmark: (videoId: string) => void;
+}) {
+  return (
+    <div className="group relative rounded-3xl glass-panel border border-slate-800 overflow-hidden hover:border-purple-500/50 transition-all hover:-translate-y-1 flex flex-col justify-between">
+      {/* Thumbnail Container */}
+      <div
+        onClick={() => {
+          track('video_opened', { videoId: video.id, title: video.title });
+          onSelect(video);
+        }}
+        className="relative aspect-video w-full bg-slate-950 cursor-pointer overflow-hidden"
+      >
+        <img
+          src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`}
+          alt={video.title}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        />
+        <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-indigo-500 transition-all">
+            <Play className="w-5 h-5 fill-white ml-0.5" />
+          </div>
+        </div>
+        <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white">
+          {video.duration}
+        </span>
+        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-indigo-600/80 text-[10px] font-semibold text-white backdrop-blur-sm">
+          {video.experienceLevel}
+        </span>
+      </div>
+
+      {/* Details */}
+      <div className="p-4 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <h3
+              onClick={() => onSelect(video)}
+              className="text-xs sm:text-sm font-bold text-white line-clamp-2 group-hover:text-indigo-300 transition-colors cursor-pointer leading-snug"
+            >
+              {video.title}
+            </h3>
+            <button
+              onClick={() => onToggleBookmark(video.id)}
+              className={`p-1.5 rounded-lg border transition-all shrink-0 ${
+                isBookmarked
+                  ? 'bg-purple-600/30 border-purple-500 text-purple-300'
+                  : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+              title={isBookmarked ? 'Remove from Watchlist' : 'Add to Watchlist'}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-purple-400' : ''}`} />
+            </button>
+          </div>
+
+          <p className="text-[11px] text-slate-400 mt-1">
+            {video.creator} • {video.channelName}
+          </p>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+          <span className="text-slate-400">{video.location}</span>
+          <button
+            onClick={() => onSelect(video)}
+            className="text-indigo-400 hover:text-indigo-300 font-semibold"
+          >
+            Watch & Learn →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 export default function VideosPage() {
   const [videos, setVideos] = useState<any[]>([]);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
@@ -30,6 +121,7 @@ export default function VideosPage() {
 
   // Filters
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 250);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedLevel, setSelectedLevel] = useState<string>('All');
   const [selectedPlaylist, setSelectedPlaylist] = useState<string>('all');
@@ -82,7 +174,7 @@ export default function VideosPage() {
     { id: 'air-traffic-controller', title: 'Air Traffic Control (ATC)' },
   ];
 
-  const fetchVideos = async () => {
+  const fetchVideos = useCallback(async (signal?: AbortSignal) => {
     try {
       setLoading(true);
       setFetchError(null);
@@ -90,32 +182,45 @@ export default function VideosPage() {
       if (selectedCategory !== 'All') url.searchParams.set('category', selectedCategory);
       if (selectedLevel !== 'All') url.searchParams.set('experienceLevel', selectedLevel);
       if (selectedPlaylist !== 'all') url.searchParams.set('professionSlug', selectedPlaylist);
-      if (searchTerm) url.searchParams.set('search', searchTerm);
+      if (debouncedSearchTerm) url.searchParams.set('search', debouncedSearchTerm);
 
-      const res = await fetch(url.toString());
-      const data = await res.json();
+      const data = await cachedFetchJson<{ videos?: any[]; bookmarkedIds?: string[] }>(
+        url.toString(),
+        { ttlMs: 30000, signal },
+      );
+      if (signal?.aborted) return;
       setVideos(data.videos || []);
       setBookmarkedIds(data.bookmarkedIds || []);
       track('videos_filter_applied', {
         category: selectedCategory,
         level: selectedLevel,
         playlist: selectedPlaylist,
-        search: searchTerm || undefined,
+        search: debouncedSearchTerm || undefined,
         videoCount: data.videos?.length || 0,
       });
     } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       setFetchError('Failed to load videos. Please try again.');
       trackError(e, { component: 'VideosPage', action: 'fetchVideos' });
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  };
+  }, [selectedCategory, selectedLevel, selectedPlaylist, debouncedSearchTerm]);
 
   useEffect(() => {
-    fetchVideos();
-  }, [selectedCategory, selectedLevel, selectedPlaylist, searchTerm]);
+    const controller = new AbortController();
+    fetchVideos(controller.signal);
+    return () => controller.abort();
+  }, [fetchVideos]);
 
-  const handleToggleBookmark = async (videoId: string) => {
+  const bookmarkedSet = useMemo(() => new Set(bookmarkedIds), [bookmarkedIds]);
+
+  const { visibleItems: visibleVideos, hasMore: hasMoreVideos, sentinelRef } =
+    useIncrementalSlice(videos, 20);
+
+  const handleToggleBookmark = useCallback(async (videoId: string) => {
     try {
       const res = await fetch('/api/videos/bookmark', {
         method: 'POST',
@@ -123,8 +228,9 @@ export default function VideosPage() {
         body: JSON.stringify({ videoId }),
       });
       const data = await res.json();
+      invalidateFetchCache('/api/videos');
       if (data.bookmarked) {
-        setBookmarkedIds((prev) => [...prev, videoId]);
+        setBookmarkedIds((prev) => (prev.includes(videoId) ? prev : [...prev, videoId]));
         track('video_bookmarked', { videoId });
       } else {
         setBookmarkedIds((prev) => prev.filter((id) => id !== videoId));
@@ -133,7 +239,7 @@ export default function VideosPage() {
     } catch (e: any) {
       trackError(e, { component: 'VideosPage', action: 'handleToggleBookmark', videoId });
     }
-  };
+  }, []);
 
   const handleSuggestVideo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,6 +261,7 @@ export default function VideosPage() {
       });
       const data = await res.json();
       if (res.ok) {
+        invalidateFetchCache('/api/videos');
         setSubmitSuccess(true);
         track('video_suggest_submitted', { title: submitTitle, professionSlug: submitRole });
         setTimeout(() => {
@@ -296,7 +403,7 @@ export default function VideosPage() {
             <span>{fetchError}</span>
           </div>
           <button
-            onClick={fetchVideos}
+            onClick={() => fetchVideos()}
             className="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-semibold"
           >
             Retry
@@ -319,82 +426,20 @@ export default function VideosPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-6">
-          {videos.map((video) => {
-            const isBookmarked = bookmarkedIds.includes(video.id);
-            return (
-              <div
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-6">
+            {visibleVideos.map((video) => (
+              <VideoCard
                 key={video.id}
-                className="group relative rounded-3xl glass-panel border border-slate-800 overflow-hidden hover:border-purple-500/50 transition-all hover:-translate-y-1 flex flex-col justify-between"
-              >
-                {/* Thumbnail Container */}
-                <div
-                  onClick={() => {
-                    track('video_opened', { videoId: video.id, title: video.title });
-                    setSelectedVideo(video);
-                  }}
-                  className="relative aspect-video w-full bg-slate-950 cursor-pointer overflow-hidden"
-                >
-                  <img
-                    src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`}
-                    alt={video.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                    <div className="w-12 h-12 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-indigo-500 transition-all">
-                      <Play className="w-5 h-5 fill-white ml-0.5" />
-                    </div>
-                  </div>
-                  <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white">
-                    {video.duration}
-                  </span>
-                  <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-indigo-600/80 text-[10px] font-semibold text-white backdrop-blur-sm">
-                    {video.experienceLevel}
-                  </span>
-                </div>
-
-                {/* Details */}
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3
-                        onClick={() => setSelectedVideo(video)}
-                        className="text-xs sm:text-sm font-bold text-white line-clamp-2 group-hover:text-indigo-300 transition-colors cursor-pointer leading-snug"
-                      >
-                        {video.title}
-                      </h3>
-                      <button
-                        onClick={() => handleToggleBookmark(video.id)}
-                        className={`p-1.5 rounded-lg border transition-all shrink-0 ${
-                          isBookmarked
-                            ? 'bg-purple-600/30 border-purple-500 text-purple-300'
-                            : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'
-                        }`}
-                        title={isBookmarked ? 'Remove from Watchlist' : 'Add to Watchlist'}
-                      >
-                        <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-purple-400' : ''}`} />
-                      </button>
-                    </div>
-
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      {video.creator} • {video.channelName}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">{video.location}</span>
-                    <button
-                      onClick={() => setSelectedVideo(video)}
-                      className="text-indigo-400 hover:text-indigo-300 font-semibold"
-                    >
-                      Watch & Learn →
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                video={video}
+                isBookmarked={bookmarkedSet.has(video.id)}
+                onSelect={setSelectedVideo}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            ))}
+          </div>
+          {hasMoreVideos && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
+        </>
       )}
 
       {/* Suggest Video Modal */}
@@ -496,13 +541,15 @@ export default function VideosPage() {
       )}
 
       {/* Video Player Modal */}
-      <VideoModal
-        video={selectedVideo}
-        isOpen={!!selectedVideo}
-        onClose={() => setSelectedVideo(null)}
-        isBookmarked={selectedVideo ? bookmarkedIds.includes(selectedVideo.id) : false}
-        onToggleBookmark={handleToggleBookmark}
-      />
+      {selectedVideo && (
+        <VideoModal
+          video={selectedVideo}
+          isOpen={!!selectedVideo}
+          onClose={() => setSelectedVideo(null)}
+          isBookmarked={bookmarkedSet.has(selectedVideo.id)}
+          onToggleBookmark={handleToggleBookmark}
+        />
+      )}
     </div>
   );
 }

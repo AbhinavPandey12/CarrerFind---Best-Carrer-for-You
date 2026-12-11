@@ -12,21 +12,26 @@ import {
 } from 'lucide-react';
 import { formatDuration } from './AdminUserAnalyticsTab';
 import ProfileAvatar from '@/components/ProfileAvatar';
+import { useDebouncedValue, useIncrementalSlice } from '@/lib/perf';
 
 interface AdminUserDirectoryTabProps {
   users: any[];
   loading: boolean;
 }
 
-export default function AdminUserDirectoryTab({ users, loading }: AdminUserDirectoryTabProps) {
+const AdminUserDirectoryTab = React.memo(function AdminUserDirectoryTab({
+  users,
+  loading,
+}: AdminUserDirectoryTabProps) {
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'STUDENT' | 'MENTOR' | 'ADMIN'>('ALL');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 180);
   const [sortBy, setSortBy] = useState<'retentionDays' | 'totalClicks' | 'sessionsCount' | 'avgSessionSec'>(
     'totalClicks',
   );
 
   const filteredUsers = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return (users || [])
       .filter((u) => (roleFilter === 'ALL' ? true : u.role === roleFilter))
       .filter(
@@ -38,7 +43,10 @@ export default function AdminUserDirectoryTab({ users, loading }: AdminUserDirec
           u.headline?.toLowerCase().includes(q),
       )
       .sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
-  }, [users, roleFilter, search, sortBy]);
+  }, [users, roleFilter, debouncedSearch, sortBy]);
+
+  const { visibleItems: visibleUsers, hasMore: hasMoreUsers, sentinelRef } =
+    useIncrementalSlice(filteredUsers, 30);
 
   const roleCounts = useMemo(() => {
     const counts = { ALL: users.length, STUDENT: 0, MENTOR: 0, ADMIN: 0 };
@@ -137,7 +145,7 @@ export default function AdminUserDirectoryTab({ users, loading }: AdminUserDirec
                 </td>
               </tr>
             ) : (
-              filteredUsers.map((u) => (
+              visibleUsers.map((u) => (
                 <tr key={u.id} className="hover:bg-slate-900/50 transition-colors">
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">
@@ -218,7 +226,10 @@ export default function AdminUserDirectoryTab({ users, loading }: AdminUserDirec
             )}
           </tbody>
         </table>
+        {hasMoreUsers && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
       </div>
     </div>
   );
-}
+});
+
+export default AdminUserDirectoryTab;

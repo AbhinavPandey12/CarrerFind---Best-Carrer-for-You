@@ -1,12 +1,45 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { track, trackError } from '@/lib/telemetry';
-import AdminUserAnalyticsTab, { formatDuration } from '@/components/admin/AdminUserAnalyticsTab';
-import AdminUserDirectoryTab from '@/components/admin/AdminUserDirectoryTab';
-import AdminMonitoringTab from '@/components/admin/AdminMonitoringTab';
+import { formatDuration } from '@/lib/perf';
 import ProfileAvatar from '@/components/ProfileAvatar';
+
+const AdminUserAnalyticsTab = dynamic(
+  () => import('@/components/admin/AdminUserAnalyticsTab'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-32 rounded-3xl bg-slate-900/60 border border-slate-800" />
+        <div className="h-80 rounded-3xl bg-slate-900/60 border border-slate-800" />
+      </div>
+    ),
+  },
+);
+
+const AdminUserDirectoryTab = dynamic(
+  () => import('@/components/admin/AdminUserDirectoryTab'),
+  {
+    ssr: false,
+    loading: () => <div className="h-80 rounded-3xl bg-slate-900/60 border border-slate-800 animate-pulse" />,
+  },
+);
+
+const AdminMonitoringTab = dynamic(
+  () => import('@/components/admin/AdminMonitoringTab'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-36 rounded-3xl bg-slate-900/60 border border-slate-800" />
+        <div className="h-72 rounded-3xl bg-slate-900/60 border border-slate-800" />
+      </div>
+    ),
+  },
+);
 import {
   ShieldCheck,
   CheckCircle2,
@@ -71,19 +104,30 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
+  const analyticsAbortRef = useRef<AbortController | null>(null);
+
   const fetchAnalytics = useCallback(async (targetRange: string, targetCat: string) => {
+    analyticsAbortRef.current?.abort();
+    const controller = new AbortController();
+    analyticsAbortRef.current = controller;
     try {
       setAnalyticsLoading(true);
       const res = await fetch(
         `/api/admin/analytics?range=${encodeURIComponent(targetRange)}&category=${encodeURIComponent(targetCat)}`,
+        { signal: controller.signal },
       );
       if (res.status === 401 || res.status === 403) return;
       const json = await res.json();
-      setAnalytics(json);
+      if (!controller.signal.aborted) {
+        setAnalytics(json);
+      }
     } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       trackError(e, { component: 'AdminDashboardPage', action: 'fetchAnalytics' });
     } finally {
-      setAnalyticsLoading(false);
+      if (!controller.signal.aborted) {
+        setAnalyticsLoading(false);
+      }
     }
   }, []);
 
@@ -108,6 +152,9 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     fetchAnalytics(range, category);
+    return () => {
+      analyticsAbortRef.current?.abort();
+    };
   }, [range, category, fetchAnalytics]);
 
   const handleVerifyMentor = async (mentorProfileId: string, status: 'APPROVED' | 'REJECTED') => {

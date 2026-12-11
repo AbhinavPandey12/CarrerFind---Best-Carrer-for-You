@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import CareerCard from '@/components/CareerCard';
-import VideoModal from '@/components/VideoModal';
-import BookingModal from '@/components/BookingModal';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import { track, trackError } from '@/lib/telemetry';
+
+const VideoModal = dynamic(() => import('@/components/VideoModal'), { ssr: false });
+const BookingModal = dynamic(() => import('@/components/BookingModal'), { ssr: false });
 import {
   Compass,
   Sparkles,
@@ -42,7 +44,10 @@ export default function HomeClientSections({
   const [savedCareers, setSavedCareers] = useState<string[]>(['ai-ml-engineer']);
   const [bookmarkedVideos, setBookmarkedVideos] = useState<string[]>([]);
 
-  const handleToggleSaveCareer = async (slug: string) => {
+  const savedCareerSet = useMemo(() => new Set(savedCareers), [savedCareers]);
+  const bookmarkedVideoSet = useMemo(() => new Set(bookmarkedVideos), [bookmarkedVideos]);
+
+  const handleToggleSaveCareer = useCallback(async (slug: string) => {
     try {
       const res = await fetch('/api/careers/save', {
         method: 'POST',
@@ -60,9 +65,9 @@ export default function HomeClientSections({
     } catch (e: any) {
       trackError(e, { component: 'HomeClientSections', action: 'toggleSaveCareer', slug });
     }
-  };
+  }, []);
 
-  const handleToggleBookmarkVideo = async (videoId: string) => {
+  const handleToggleBookmarkVideo = useCallback(async (videoId: string) => {
     try {
       const res = await fetch('/api/videos/bookmark', {
         method: 'POST',
@@ -80,7 +85,7 @@ export default function HomeClientSections({
     } catch (e: any) {
       trackError(e, { component: 'HomeClientSections', action: 'toggleBookmarkVideo', videoId });
     }
-  };
+  }, []);
 
   return (
     <div className="space-y-24 sm:space-y-32 pb-24">
@@ -114,7 +119,7 @@ export default function HomeClientSections({
             <CareerCard
               key={career.slug}
               career={career}
-              isSaved={savedCareers.includes(career.slug)}
+              isSaved={savedCareerSet.has(career.slug)}
               onToggleSave={handleToggleSaveCareer}
             />
           ))}
@@ -234,6 +239,8 @@ export default function HomeClientSections({
                 <img
                   src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`}
                   alt={video.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors flex items-center justify-center">
@@ -528,19 +535,23 @@ export default function HomeClientSections({
       </section>
 
       {/* Modals */}
-      <VideoModal
-        video={selectedVideo}
-        isOpen={!!selectedVideo}
-        onClose={() => setSelectedVideo(null)}
-        isBookmarked={selectedVideo ? bookmarkedVideos.includes(selectedVideo.id) : false}
-        onToggleBookmark={handleToggleBookmarkVideo}
-      />
+      {selectedVideo && (
+        <VideoModal
+          video={selectedVideo}
+          isOpen={!!selectedVideo}
+          onClose={() => setSelectedVideo(null)}
+          isBookmarked={bookmarkedVideoSet.has(selectedVideo.id)}
+          onToggleBookmark={handleToggleBookmarkVideo}
+        />
+      )}
 
-      <BookingModal
-        mentor={selectedMentor}
-        isOpen={!!selectedMentor}
-        onClose={() => setSelectedMentor(null)}
-      />
+      {selectedMentor && (
+        <BookingModal
+          mentor={selectedMentor}
+          isOpen={!!selectedMentor}
+          onClose={() => setSelectedMentor(null)}
+        />
+      )}
     </div>
   );
 }

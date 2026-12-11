@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -101,10 +101,13 @@ export function useThemeMode() {
   }, []);
 
   const isLight = theme === 'light';
-  return {
-    theme,
-    isLight,
-    isDark: !isLight,
-    chartPalette: isLight ? LIGHT_PALETTE : DARK_PALETTE,
-  };
+  return useMemo(
+    () => ({
+      theme,
+      isLight,
+      isDark: !isLight,
+      chartPalette: isLight ? LIGHT_PALETTE : DARK_PALETTE,
+    }),
+    [theme, isLight],
+  );
 }

@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { useThemeMode } from '@/lib/useThemeMode';
+import { useDebouncedValue, useIncrementalSlice, formatDuration } from '@/lib/perf';
+export { formatDuration };
 import {
   BarChart,
   Bar,
@@ -39,18 +41,9 @@ interface AdminUserAnalyticsTabProps {
   onCategoryChange: (nextCategory: string) => void;
 }
 
-export function formatDuration(totalSec: number): string {
-  const sec = Math.max(0, Math.round(totalSec || 0));
-  if (sec < 60) return `${sec}s`;
-  const mins = Math.floor(sec / 60);
-  const remSec = sec % 60;
-  if (mins < 60) return `${mins}m ${remSec}s`;
-  const hrs = Math.floor(mins / 60);
-  const remMin = mins % 60;
-  return `${hrs}h ${remMin}m`;
-}
+// formatDuration imported & re-exported from @/lib/perf
 
-export default function AdminUserAnalyticsTab({
+const AdminUserAnalyticsTab = React.memo(function AdminUserAnalyticsTab({
   analytics,
   loading,
   range,
@@ -60,11 +53,12 @@ export default function AdminUserAnalyticsTab({
 }: AdminUserAnalyticsTabProps) {
   const { isLight, chartPalette } = useThemeMode();
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 180);
   const [sortBy, setSortBy] = useState<'totalClicks' | 'studentClicks' | 'mentorClicks'>('totalClicks');
 
   const tabBreakdown: any[] = analytics?.tabBreakdown || [];
   const filteredTabs = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = debouncedSearchQuery.trim().toLowerCase();
     return tabBreakdown
       .filter(
         (t) =>
@@ -74,7 +68,10 @@ export default function AdminUserAnalyticsTab({
           t.route.toLowerCase().includes(q),
       )
       .sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
-  }, [tabBreakdown, searchQuery, sortBy]);
+  }, [tabBreakdown, debouncedSearchQuery, sortBy]);
+
+  const { visibleItems: visibleTabs, hasMore: hasMoreTabs, sentinelRef } =
+    useIncrementalSlice(filteredTabs, 30);
 
   const topChartData = useMemo(() => {
     return tabBreakdown.slice(0, 10).map((t) => ({
@@ -721,7 +718,7 @@ export default function AdminUserAnalyticsTab({
                   </td>
                 </tr>
               ) : (
-                filteredTabs.map((t) => (
+                visibleTabs.map((t) => (
                   <tr key={t.tabKey} className="hover:bg-slate-900/50 transition-colors">
                     <td className="py-3 px-3">
                       <p className="font-semibold text-white">{t.tabLabel}</p>
@@ -750,8 +747,11 @@ export default function AdminUserAnalyticsTab({
               )}
             </tbody>
           </table>
+          {hasMoreTabs && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
         </div>
       </div>
     </div>
   );
-}
+});
+
+export default AdminUserAnalyticsTab;

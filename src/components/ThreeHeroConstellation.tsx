@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useThemeMode } from '@/lib/useThemeMode';
+import { throttleRaf } from '@/lib/perf';
 
 /**
  * Interactive Three.js 3D Career Constellation rendered inside the Home hero.
@@ -150,6 +151,8 @@ export default function ThreeHeroConstellation() {
     const filaments = new THREE.LineSegments(filamentGeom, filamentMat);
     rootGroup.add(filaments);
 
+    let renderOnce: (() => void) | null = null;
+
     const applyTheme = (light: boolean) => {
       const domainColors = light
         ? ['#4338ca', '#b45309', '#047857']
@@ -180,6 +183,10 @@ export default function ThreeHeroConstellation() {
 
       filamentMat.color.set(light ? '#4f46e5' : '#818cf8');
       filamentMat.opacity = light ? 0.12 : 0.18;
+
+      if (prefersReducedMotion) {
+        renderOnce?.();
+      }
     };
 
     applyThemeRef.current = applyTheme;
@@ -193,25 +200,35 @@ export default function ThreeHeroConstellation() {
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    const resizeObserver = new ResizeObserver(() => {
+    let lastWidth = width;
+    let lastHeight = height;
+    const handleResize = throttleRaf(() => {
       if (!container) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || 560;
+      if (w === lastWidth && h === lastHeight) return;
+      lastWidth = w;
+      lastHeight = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderOnce?.();
+      }
     });
+
+    const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
     let rafId = 0;
+    let isInView = true;
     const clock = new THREE.Clock();
     const tempV1 = new THREE.Vector3();
     const tempV2 = new THREE.Vector3();
+    const invRoot = new THREE.Matrix4();
+    const attr = filamentGeom.getAttribute('position') as THREE.BufferAttribute;
 
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      if (document.hidden) return;
-
+    const drawFrame = () => {
       const t = prefersReducedMotion ? 0 : clock.getElapsedTime();
 
       if (!prefersReducedMotion) {
@@ -237,9 +254,8 @@ export default function ThreeHeroConstellation() {
       rootGroup.rotation.x += (pointerY * 0.16 - rootGroup.rotation.x) * 0.04;
       rootGroup.updateMatrixWorld(true);
 
-      // Update connecting filaments between sequential nodes across rings
-      const attr = filamentGeom.getAttribute('position') as THREE.BufferAttribute;
-      const invRoot = new THREE.Matrix4().copy(rootGroup.matrixWorld).invert();
+      // Update connecting filaments between sequential nodes across rings (reusing invRoot)
+      invRoot.copy(rootGroup.matrixWorld).invert();
       for (let i = 0; i < nodeCount; i++) {
         const nextIdx = (i + 1) % nodeCount;
         nodeMeshes[i].getWorldPosition(tempV1).applyMatrix4(invRoot);
@@ -251,11 +267,53 @@ export default function ThreeHeroConstellation() {
 
       renderer.render(scene, camera);
     };
+    renderOnce = drawFrame;
 
-    animate();
+    const animate = () => {
+      if (document.hidden || !isInView || prefersReducedMotion) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(animate);
+      drawFrame();
+    };
+
+    const syncLoopState = () => {
+      if (document.hidden || !isInView || prefersReducedMotion) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (rafId === 0) {
+        animate();
+      }
+    };
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isInView = entries.some((e) => e.isIntersecting);
+              syncLoopState();
+            },
+            { threshold: 0.01 },
+          )
+        : null;
+    intersectionObserver?.observe(container);
+
+    document.addEventListener('visibilitychange', syncLoopState);
+
+    if (prefersReducedMotion) {
+      drawFrame();
+    } else {
+      animate();
+    }
 
     return () => {
       cancelAnimationFrame(rafId);
+      handleResize.cancel();
+      intersectionObserver?.disconnect();
+      document.removeEventListener('visibilitychange', syncLoopState);
       window.removeEventListener('pointermove', onPointerMove);
       resizeObserver.disconnect();
       applyThemeRef.current = null;

@@ -3,7 +3,7 @@ import {
   CareerSuitabilityEntry,
   PersonalCharacteristicsReview,
   UserCharacteristicDimension,
-} from './assessmentEngine';
+} from './assessmentQuestions';
 
 export interface AssessmentReportData {
   archetypeTitle: string;
@@ -562,12 +562,76 @@ export function generateAssessmentReportHtml(data: AssessmentReportData): string
 }
 
 /**
+ * Runs generateAssessmentReportHtml inside a Web Worker so heavy SVG/HTML string
+ * assembly does not block the main UI thread, falling back cleanly if Workers are unavailable.
+ */
+function generateAssessmentReportHtmlInWorker(data: AssessmentReportData): Promise<string> {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined' || typeof Blob === 'undefined') {
+    return Promise.resolve(generateAssessmentReportHtml(data));
+  }
+
+  return new Promise((resolve) => {
+    let worker: Worker | null = null;
+    let blobUrl: string | null = null;
+    try {
+      const workerSource = `
+        const generateRadarSvg = ${generateRadarSvg.toString()};
+        const generateAssessmentReportHtml = ${generateAssessmentReportHtml.toString()};
+        self.onmessage = function(e) {
+          try {
+            const html = generateAssessmentReportHtml(e.data);
+            self.postMessage({ ok: true, html: html });
+          } catch (err) {
+            self.postMessage({ ok: false, error: String(err) });
+          }
+        };
+      `;
+      const blob = new Blob([workerSource], { type: 'application/javascript' });
+      blobUrl = URL.createObjectURL(blob);
+      worker = new Worker(blobUrl);
+
+      const cleanup = () => {
+        if (worker) {
+          worker.terminate();
+          worker = null;
+        }
+        if (blobUrl) {
+          URL.revokeObjectURL(blobUrl);
+          blobUrl = null;
+        }
+      };
+
+      worker.onmessage = (e) => {
+        const res = e.data;
+        cleanup();
+        if (res?.ok && typeof res.html === 'string') {
+          resolve(res.html);
+        } else {
+          resolve(generateAssessmentReportHtml(data));
+        }
+      };
+
+      worker.onerror = () => {
+        cleanup();
+        resolve(generateAssessmentReportHtml(data));
+      };
+
+      worker.postMessage(data);
+    } catch {
+      if (worker) (worker as Worker).terminate();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      resolve(generateAssessmentReportHtml(data));
+    }
+  });
+}
+
+/**
  * Client-side trigger to generate and download the professionally formatted PDF report
  */
 export function downloadAssessmentReportPdf(data: AssessmentReportData): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise(async (resolve) => {
     try {
-      const htmlContent = generateAssessmentReportHtml(data);
+      const htmlContent = await generateAssessmentReportHtmlInWorker(data);
 
       // Create an invisible iframe for reliable, popup-blocker-free printing to PDF
       const existingIframe = document.getElementById('careerfind-report-iframe');

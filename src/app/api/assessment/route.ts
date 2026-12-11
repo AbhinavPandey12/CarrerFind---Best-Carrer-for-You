@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { computeCareerRecommendations, AssessmentAnswerState } from '@/lib/assessmentEngine';
 import { logger, formatError } from '@/lib/logger';
+import { getOrSetServerCache } from '@/lib/serverCache';
 
 const log = logger('API:Assessment');
 
@@ -28,7 +29,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const allCareers = await prisma.career.findMany();
+    const [allCareers, currentUser] = await Promise.all([
+      getOrSetServerCache('careers:assessment_all', 60000, () => prisma.career.findMany()),
+      getCurrentUser(),
+    ]);
     if (allCareers.length === 0) {
       log.error('Assessment POST: no careers found in database');
       return NextResponse.json(
@@ -40,7 +44,6 @@ export async function POST(req: Request) {
     const recommendation = computeCareerRecommendations(answers, allCareers);
 
     // Persist result when a user is authenticated
-    const currentUser = await getCurrentUser();
     let savedResultId: string | null = null;
 
     if (currentUser?.id) {

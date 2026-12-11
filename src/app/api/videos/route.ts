@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { logger, formatError } from '@/lib/logger';
+import { getOrSetServerCache, invalidateServerCache } from '@/lib/serverCache';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,12 +35,23 @@ export async function GET(req: Request) {
       ];
     }
 
-    const videos = await prisma.video.findMany({
-      where,
-      orderBy: { viewCount: 'desc' },
-    });
+    const loadVideos = () =>
+      prisma.video.findMany({
+        where,
+        orderBy: { viewCount: 'desc' },
+      });
 
-    const user = await getCurrentUser();
+    const [videos, user] = await Promise.all([
+      search
+        ? loadVideos()
+        : getOrSetServerCache(
+            `videos:cat=${category || 'All'}:slug=${professionSlug || 'All'}:lvl=${experienceLevel || 'All'}`,
+            30000,
+            loadVideos,
+          ),
+      getCurrentUser(),
+    ]);
+
     let bookmarkedIds: string[] = [];
     if (user) {
       const bookmarks = await prisma.bookmarkedVideo.findMany({
@@ -111,6 +123,8 @@ export async function POST(req: Request) {
         description: description || 'Community submitted video showcasing a day in the life.',
       },
     });
+
+    invalidateServerCache('videos:');
 
     log.info('Video created/suggested successfully', { videoId: video.id, title: video.title, duration_ms: Date.now() - start });
 

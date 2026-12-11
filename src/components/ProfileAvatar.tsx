@@ -287,7 +287,7 @@ function RoleGenderGlyph({
   );
 }
 
-export default function ProfileAvatar({
+const ProfileAvatar = React.memo(function ProfileAvatar({
   name,
   role = 'STUDENT',
   gender = 'MALE',
@@ -330,4 +330,6 @@ export default function ProfileAvatar({
       )}
     </div>
   );
-}
+});
+
+export default ProfileAvatar;

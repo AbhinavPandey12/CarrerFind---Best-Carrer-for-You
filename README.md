@@ -65,11 +65,12 @@
     - [Database Backups & Disaster Recovery](#database-backups--disaster-recovery)
     - [TypeScript Compile-Time Verification](#typescript-compile-time-verification)
     - [Production Build Optimization & Cache Strategy](#production-build-optimization--cache-strategy)
-12. [Search Engine Optimization (SEO) & Answer Engine Optimization (AEO)](#-search-engine-optimization-seo--answer-engine-optimization-aeo)
-13. [Trust, Safety & In-Person Protocols](#-trust-safety--in-person-protocols)
-14. [Platform Roles: Student / Professional, Host / Mentor & Admin](#-platform-roles-student--professional-host--mentor--admin)
-15. [Complete Step-by-Step Local Setup & Execution Guide](#-complete-step-by-step-local-setup--execution-guide)
-16. [License](#-license)
+12. [Performance & Page Optimization Architecture](#-performance--page-optimization-architecture)
+13. [Search Engine Optimization (SEO) & Answer Engine Optimization (AEO)](#-search-engine-optimization-seo--answer-engine-optimization-aeo)
+14. [Trust, Safety & In-Person Protocols](#-trust-safety--in-person-protocols)
+15. [Platform Roles: Student / Professional, Host / Mentor & Admin](#-platform-roles-student--professional-host--mentor--admin)
+16. [Complete Step-by-Step Local Setup & Execution Guide](#-complete-step-by-step-local-setup--execution-guide)
+17. [License](#-license)
 
 ---
 
@@ -729,6 +730,34 @@ npm run build
 # Start production server
 npm run start
 ```
+
+---
+
+## ⚡ Performance & Page Optimization Architecture
+
+CareerFind applies client-side, rendering, and server-side performance optimizations while preserving identical UI and business logic:
+
+### 1. Debouncing, Throttling & Request Cancellation
+- **Search Debouncing (`useDebouncedValue` in [`src/lib/perf.ts`](src/lib/perf.ts))**: Debounces search queries (`250ms` on [`/careers`](src/app/careers/page.tsx), [`/videos`](src/app/videos/page.tsx), and [`/shadowing`](src/app/shadowing/page.tsx); `180ms` in [`AdminUserDirectoryTab`](src/components/admin/AdminUserDirectoryTab.tsx) and [`AdminUserAnalyticsTab`](src/components/admin/AdminUserAnalyticsTab.tsx)) to prevent redundant API calls and table re-filtering on every keystroke.
+- **`requestAnimationFrame` Throttling (`throttleRaf` in [`src/lib/perf.ts`](src/lib/perf.ts))**: Coalesces high-frequency `resize` and `ResizeObserver` events in [`Navbar`](src/components/Navbar.tsx), [`ThreeAmbientCanvas`](src/components/ThreeAmbientCanvas.tsx), and [`ThreeHeroConstellation`](src/components/ThreeHeroConstellation.tsx) to at most once per animation frame.
+- **In-Flight Request Cancellation (`AbortController`)**: Cancels superseded fetches across route transitions and rapid filter/range changes in [`Navbar`](src/components/Navbar.tsx), [`careers/page.tsx`](src/app/careers/page.tsx), [`videos/page.tsx`](src/app/videos/page.tsx), [`shadowing/page.tsx`](src/app/shadowing/page.tsx), [`CareerDetailClient.tsx`](src/app/careers/%5Bslug%5D/CareerDetailClient.tsx), [`student/compare/page.tsx`](src/app/student/compare/page.tsx), [`student/dashboard/page.tsx`](src/app/student/dashboard/page.tsx), [`student/saved/page.tsx`](src/app/student/saved/page.tsx), and [`admin/dashboard/page.tsx`](src/app/admin/dashboard/page.tsx).
+
+### 2. Code Splitting, Lazy Loading & Bundle Reduction
+- **Client/Server Engine Separation ([`src/lib/assessmentQuestions.ts`](src/lib/assessmentQuestions.ts) & [`src/lib/assessmentEngine.ts`](src/lib/assessmentEngine.ts))**: Extracted client-facing `ASSESSMENT_QUESTIONS` and TypeScript interfaces from the 111KB server scoring engine so the `/assessment` client bundle excludes server-only scoring code.
+- **Dynamic Route & Modal Splitting (`next/dynamic`)**: Lazy-loads [`AssessmentResultsView`](src/app/assessment/AssessmentResultsView.tsx) (warmed on the final questionnaire steps), [`pdfReportGenerator`](src/lib/pdfReportGenerator.ts) (imported on report download), heavy admin tabs ([`AdminUserAnalyticsTab`](src/components/admin/AdminUserAnalyticsTab.tsx), [`AdminUserDirectoryTab`](src/components/admin/AdminUserDirectoryTab.tsx), [`AdminMonitoringTab`](src/components/admin/AdminMonitoringTab.tsx)), and modals (`VideoModal`, `BookingModal`, `ShadowingAuthGate`) only when needed.
+- **Native Image Lazy Loading**: Adds `loading="lazy"` and `decoding="async"` to YouTube thumbnail `<img>` elements across Home, Videos, Career Detail, Student Dashboard, and Saved Watchlist views.
+
+### 3. Incremental Rendering, Memoization & Caching
+- **Progressive Chunked Rendering (`useIncrementalSlice` in [`src/lib/perf.ts`](src/lib/perf.ts))**: Uses `IntersectionObserver` and React 18 `startTransition` to incrementally mount large grids and tables (careers, videos, mentors, suitability rankings, admin user directory, and diagnostic logs) without blocking initial layout or altering visuals.
+- **React Memoization (`React.memo`, `useMemo`, `useCallback`)**: Memoizes [`CareerCard`](src/components/CareerCard.tsx), [`ProfileAvatar`](src/components/ProfileAvatar.tsx), [`CareerComparisonVisualizer`](src/components/CareerComparisonVisualizer.tsx), `VideoCard`, `MentorCard`, admin tab views, `useThemeMode` palettes, `Set`-based saved/bookmarked lookups, and parsed career JSON/chart datasets.
+- **Client & Server Response Caching**:
+  - **Client TTL Cache (`cachedFetchJson` / `invalidateFetchCache` in [`src/lib/perf.ts`](src/lib/perf.ts))**: Caches GET responses with automatic in-flight deduplication and invalidation after mutations (saves, bookmarks, video submissions, bookings).
+  - **Server TTL Cache ([`src/lib/serverCache.ts`](src/lib/serverCache.ts))**: Caches catalog queries in [`/api/careers`](src/app/api/careers/route.ts), [`/api/videos`](src/app/api/videos/route.ts), and [`/api/assessment`](src/app/api/assessment/route.ts), paired with `?fields=card` slim field projection for `/careers`, React `cache()` request deduplication and parallel queries in [`careers/[slug]/page.tsx`](src/app/careers/%5Bslug%5D/page.tsx), and pruned queries in [`/api/student/dashboard`](src/app/api/student/dashboard/route.ts).
+
+### 4. Web Workers, WebGL & Reflow/Repaint Optimization
+- **Web Worker Offloading ([`src/lib/pdfReportGenerator.ts`](src/lib/pdfReportGenerator.ts))**: Runs SVG radar chart and printable HTML report assembly inside a dedicated Blob Web Worker (`generateAssessmentReportHtmlInWorker`) with synchronous fallback so report generation does not block the main UI thread.
+- **WebGL Render Loop & Allocation Control ([`ThreeAmbientCanvas.tsx`](src/components/ThreeAmbientCanvas.tsx), [`ThreeHeroConstellation.tsx`](src/components/ThreeHeroConstellation.tsx))**: Reuses `THREE.Matrix4` (`invRoot`), precomputed theme color palettes, and `FogExp2` instances to prevent per-frame GC churn; suspends `requestAnimationFrame` when the browser tab is hidden (`visibilitychange`) or when the hero canvas is scrolled off-screen (`IntersectionObserver`); renders a single static frame for `prefers-reduced-motion`; and caps ambient backdrop pixel ratio at `1.5`.
+- **Listener Lifecycle Optimization ([`AnalyticsTracker.tsx`](src/components/AnalyticsTracker.tsx))**: Tracks route changes via `pathnameRef` so heartbeat intervals and `visibilitychange` / `pagehide` listeners attach once per mount.
 
 ---
 

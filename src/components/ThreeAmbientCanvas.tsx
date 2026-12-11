@@ -3,6 +3,21 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useThemeMode } from '@/lib/useThemeMode';
+import { throttleRaf } from '@/lib/perf';
+
+const DARK_PALETTE = [
+  new THREE.Color('#818cf8'),
+  new THREE.Color('#c084fc'),
+  new THREE.Color('#34d399'),
+  new THREE.Color('#38bdf8'),
+];
+
+const LIGHT_PALETTE = [
+  new THREE.Color('#4338ca'),
+  new THREE.Color('#6d28d9'),
+  new THREE.Color('#047857'),
+  new THREE.Color('#2563eb'),
+];
 
 function createSoftCircleTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -58,7 +73,7 @@ export default function ThreeAmbientCanvas() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 0);
     container.innerHTML = '';
@@ -127,20 +142,13 @@ export default function ThreeAmbientCanvas() {
     secondaryLattice.position.set(-7.5, 3, -9);
     scene.add(secondaryLattice);
 
+    const fog = new THREE.FogExp2(0x0b0f19, 0.028);
+    scene.fog = fog;
+
+    let renderOnce: (() => void) | null = null;
+
     const applyThemeColors = (light: boolean) => {
-      const darkPalette = [
-        new THREE.Color('#818cf8'),
-        new THREE.Color('#c084fc'),
-        new THREE.Color('#34d399'),
-        new THREE.Color('#38bdf8'),
-      ];
-      const lightPalette = [
-        new THREE.Color('#4338ca'),
-        new THREE.Color('#6d28d9'),
-        new THREE.Color('#047857'),
-        new THREE.Color('#2563eb'),
-      ];
-      const activePalette = light ? lightPalette : darkPalette;
+      const activePalette = light ? LIGHT_PALETTE : DARK_PALETTE;
 
       for (let i = 0; i < particleCount; i++) {
         const c = activePalette[i % activePalette.length];
@@ -160,7 +168,12 @@ export default function ThreeAmbientCanvas() {
       secondaryMat.color.set(light ? '#059669' : '#10b981');
       secondaryMat.opacity = light ? 0.055 : 0.07;
 
-      scene.fog = new THREE.FogExp2(light ? 0xf8fafc : 0x0b0f19, light ? 0.022 : 0.028);
+      fog.color.setHex(light ? 0xf8fafc : 0x0b0f19);
+      fog.density = light ? 0.022 : 0.028;
+
+      if (prefersReducedMotion) {
+        renderOnce?.();
+      }
     };
 
     themeUpdateRef.current = applyThemeColors;
@@ -174,20 +187,28 @@ export default function ThreeAmbientCanvas() {
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
-    const handleResize = () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    let lastWidth = window.innerWidth;
+    let lastHeight = window.innerHeight;
+    const handleResize = throttleRaf(() => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w === lastWidth && h === lastHeight) return;
+      lastWidth = w;
+      lastHeight = h;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    };
+      renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderOnce?.();
+      }
+    });
     window.addEventListener('resize', handleResize);
 
     let animationFrameId = 0;
     const clock = new THREE.Clock();
+    const posAttr = particleGeometry.getAttribute('position') as THREE.BufferAttribute;
 
-    const renderFrame = () => {
-      animationFrameId = requestAnimationFrame(renderFrame);
-      if (document.hidden) return;
-
+    const drawFrame = () => {
       const elapsed = prefersReducedMotion ? 0 : clock.getElapsedTime();
 
       if (!prefersReducedMotion) {
@@ -200,7 +221,6 @@ export default function ThreeAmbientCanvas() {
         secondaryLattice.rotation.y = -elapsed * 0.06;
         secondaryLattice.rotation.z = elapsed * 0.035;
 
-        const posAttr = particleGeometry.getAttribute('position') as THREE.BufferAttribute;
         for (let i = 0; i < particleCount; i++) {
           const baseY = posAttr.getY(i);
           posAttr.setY(i, baseY + Math.sin(elapsed * 0.7 + seeds[i]) * 0.0025);
@@ -214,11 +234,39 @@ export default function ThreeAmbientCanvas() {
 
       renderer.render(scene, camera);
     };
+    renderOnce = drawFrame;
 
-    renderFrame();
+    const renderFrame = () => {
+      if (document.hidden || prefersReducedMotion) {
+        animationFrameId = 0;
+        return;
+      }
+      animationFrameId = requestAnimationFrame(renderFrame);
+      drawFrame();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = 0;
+        }
+      } else if (!prefersReducedMotion && animationFrameId === 0) {
+        renderFrame();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    if (prefersReducedMotion) {
+      drawFrame();
+    } else {
+      renderFrame();
+    }
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      handleResize.cancel();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', handleResize);
       themeUpdateRef.current = null;

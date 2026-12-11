@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Activity,
   Database,
@@ -15,6 +15,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { formatDuration } from './AdminUserAnalyticsTab';
+import { useIncrementalSlice } from '@/lib/perf';
 
 interface AdminMonitoringTabProps {
   monitoring: any;
@@ -24,7 +25,7 @@ interface AdminMonitoringTabProps {
   actionNotice: string | null;
 }
 
-export default function AdminMonitoringTab({
+const AdminMonitoringTab = React.memo(function AdminMonitoringTab({
   monitoring,
   loading,
   onRefresh,
@@ -33,6 +34,17 @@ export default function AdminMonitoringTab({
 }: AdminMonitoringTabProps) {
   const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'ERROR' | 'WARN' | 'INFO'>('ALL');
   const [busyAction, setBusyAction] = useState<string | null>(null);
+
+  const rawLogs = monitoring?.logs;
+  const logs: any[] = useMemo(
+    () =>
+      (rawLogs || []).filter((l: any) =>
+        logLevelFilter === 'ALL' ? true : l.level === logLevelFilter,
+      ),
+    [rawLogs, logLevelFilter],
+  );
+  const { visibleItems: visibleLogs, hasMore: hasMoreLogs, sentinelRef } =
+    useIncrementalSlice(logs, 25);
 
   const runAction = async (action: string, logId?: string) => {
     setBusyAction(logId || action);
@@ -66,9 +78,6 @@ export default function AdminMonitoringTab({
   const health = monitoring?.health || {};
   const counts = monitoring?.tableCounts || {};
   const audits = monitoring?.audits || {};
-  const logs: any[] = (monitoring?.logs || []).filter((l: any) =>
-    logLevelFilter === 'ALL' ? true : l.level === logLevelFilter,
-  );
 
   return (
     <div className="space-y-8">
@@ -328,7 +337,7 @@ export default function AdminMonitoringTab({
               No diagnostic logs found for this filter.
             </div>
           ) : (
-            logs.map((entry: any) => (
+            visibleLogs.map((entry: any) => (
               <div
                 key={entry.id}
                 className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
@@ -379,8 +388,11 @@ export default function AdminMonitoringTab({
               </div>
             ))
           )}
+          {hasMoreLogs && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
         </div>
       </div>
     </div>
   );
-}
+});
+
+export default AdminMonitoringTab;

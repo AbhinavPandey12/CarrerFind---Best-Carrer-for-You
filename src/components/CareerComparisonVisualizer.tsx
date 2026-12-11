@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useThemeMode } from '@/lib/useThemeMode';
 import {
@@ -35,7 +35,18 @@ interface CareerComparisonVisualizerProps {
   onReplaceCareer?: (oldSlug: string, newSlug: string) => void;
 }
 
-export default function CareerComparisonVisualizer({
+const COMPARISON_METRICS = [
+  { label: 'Technical Complexity', key: 'technicalComplexity', max: 10, unit: '/10' },
+  { label: 'Math Requirements', key: 'mathRequirements', max: 10, unit: '/10' },
+  { label: 'Learning Curve Difficulty', key: 'learningDifficulty', max: 10, unit: '/10' },
+  { label: 'First Job Difficulty', key: 'entryJobDifficulty', max: 10, unit: '/10' },
+  { label: 'Work Pressure', key: 'workPressure', max: 10, unit: '/10' },
+  { label: 'Work-Life Balance', key: 'workLifeBalance', max: 10, unit: '/10' },
+  { label: 'Remote Flexibility', key: 'remoteOpportunities', max: 10, unit: '/10' },
+  { label: 'Future Demand Score', key: 'futureDemandScore', max: 10, unit: '/10' },
+];
+
+const CareerComparisonVisualizer = React.memo(function CareerComparisonVisualizer({
   careers,
   allAvailableCareers = [],
   onRemoveCareer,
@@ -52,22 +63,65 @@ export default function CareerComparisonVisualizer({
     }
   };
 
-  const remainingCareers = allAvailableCareers.filter(
-    (c) => !careers.some((current) => current.slug === c.slug)
+  const remainingCareers = useMemo(() => {
+    const selectedSlugs = new Set(careers.map((c) => c.slug));
+    return allAvailableCareers.filter((c) => !selectedSlugs.has(c.slug));
+  }, [allAvailableCareers, careers]);
+
+  const parsedCareerMeta = useMemo(() => {
+    const map = new Map<string, { roadmap: string[]; techSkills: string[]; softSkills: string[] }>();
+    for (const c of careers) {
+      let roadmap: string[] = [];
+      let techSkills: string[] = [];
+      let softSkills: string[] = [];
+      try { roadmap = JSON.parse(c.careerProgressionRoadmap || '[]'); } catch {}
+      try { techSkills = JSON.parse(c.essentialTechSkills || '[]'); } catch {}
+      try { softSkills = JSON.parse(c.essentialSoftSkills || '[]'); } catch {}
+      map.set(c.slug, { roadmap, techSkills, softSkills });
+    }
+    return map;
+  }, [careers]);
+
+  const salaryData = useMemo(
+    () => [
+      {
+        stage: 'Entry Level',
+        ...Object.fromEntries(careers.map((c) => [c.title, Math.round((c.entrySalaryMin + c.entrySalaryMax) / 2)])),
+      },
+      {
+        stage: 'Mid Career',
+        ...Object.fromEntries(careers.map((c) => [c.title, Math.round((c.midSalaryMin + c.midSalaryMax) / 2)])),
+      },
+      {
+        stage: 'Senior Level',
+        ...Object.fromEntries(careers.map((c) => [c.title, Math.round((c.seniorSalaryMin + c.seniorSalaryMax) / 2)])),
+      },
+    ],
+    [careers],
   );
 
-  const colors = chartPalette.series.slice(0, 4);
+  const { techBarData, softBarData } = useMemo(() => {
+    const techFreq: Record<string, number> = {};
+    const softFreq: Record<string, number> = {};
+    careers.forEach((c) => {
+      const meta = parsedCareerMeta.get(c.slug);
+      meta?.techSkills.forEach((s) => { techFreq[s] = (techFreq[s] || 0) + 1; });
+      meta?.softSkills.forEach((s) => { softFreq[s] = (softFreq[s] || 0) + 1; });
+    });
+    return {
+      techBarData: Object.entries(techFreq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([skill, count]) => ({ skill: skill.length > 20 ? skill.slice(0, 18) + '…' : skill, count })),
+      softBarData: Object.entries(softFreq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([skill, count]) => ({ skill: skill.length > 20 ? skill.slice(0, 18) + '…' : skill, count })),
+    };
+  }, [careers, parsedCareerMeta]);
 
-  const metrics = [
-    { label: 'Technical Complexity', key: 'technicalComplexity', max: 10, unit: '/10' },
-    { label: 'Math Requirements', key: 'mathRequirements', max: 10, unit: '/10' },
-    { label: 'Learning Curve Difficulty', key: 'learningDifficulty', max: 10, unit: '/10' },
-    { label: 'First Job Difficulty', key: 'entryJobDifficulty', max: 10, unit: '/10' },
-    { label: 'Work Pressure', key: 'workPressure', max: 10, unit: '/10' },
-    { label: 'Work-Life Balance', key: 'workLifeBalance', max: 10, unit: '/10' },
-    { label: 'Remote Flexibility', key: 'remoteOpportunities', max: 10, unit: '/10' },
-    { label: 'Future Demand Score', key: 'futureDemandScore', max: 10, unit: '/10' },
-  ];
+  const colors = chartPalette.series.slice(0, 4);
+  const metrics = COMPARISON_METRICS;
 
   const gridColsClass = {
     1: 'grid-cols-1',
@@ -350,8 +404,7 @@ export default function CareerComparisonVisualizer({
             'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
           }`}>
             {careers.map((career, idx) => {
-              let stages: string[] = [];
-              try { stages = JSON.parse(career.careerProgressionRoadmap || '[]'); } catch {}
+              const stages = parsedCareerMeta.get(career.slug)?.roadmap || [];
               const color = colors[idx % colors.length];
               return (
                 <div key={career.slug} className="space-y-2">
@@ -422,21 +475,6 @@ export default function CareerComparisonVisualizer({
         <p className="text-[11px] text-slate-400 mb-5">Average annual compensation ($k) across career stages for each profession</p>
 
         {(() => {
-          const salaryData = [
-            {
-              stage: 'Entry Level',
-              ...Object.fromEntries(careers.map((c) => [c.title, Math.round((c.entrySalaryMin + c.entrySalaryMax) / 2)])),
-            },
-            {
-              stage: 'Mid Career',
-              ...Object.fromEntries(careers.map((c) => [c.title, Math.round((c.midSalaryMin + c.midSalaryMax) / 2)])),
-            },
-            {
-              stage: 'Senior Level',
-              ...Object.fromEntries(careers.map((c) => [c.title, Math.round((c.seniorSalaryMin + c.seniorSalaryMax) / 2)])),
-            },
-          ];
-
           const SalaryTooltip = ({ active, payload, label }: any) => {
             if (active && payload && payload.length) {
               return (
@@ -506,10 +544,9 @@ export default function CareerComparisonVisualizer({
           'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
         }`}>
           {careers.map((career, idx) => {
-            let techSkills: string[] = [];
-            let softSkills: string[] = [];
-            try { techSkills = JSON.parse(career.essentialTechSkills || '[]'); } catch {}
-            try { softSkills = JSON.parse(career.essentialSoftSkills || '[]'); } catch {}
+            const meta = parsedCareerMeta.get(career.slug);
+            const techSkills = meta?.techSkills || [];
+            const softSkills = meta?.softSkills || [];
 
             const color = colors[idx % colors.length];
 
@@ -574,30 +611,6 @@ export default function CareerComparisonVisualizer({
 
         {/* Skill Frequency Chart — Technical */}
         {(() => {
-          const techFreq: Record<string, number> = {};
-          careers.forEach((c) => {
-            let skills: string[] = [];
-            try { skills = JSON.parse(c.essentialTechSkills || '[]'); } catch {}
-            skills.forEach((s) => { techFreq[s] = (techFreq[s] || 0) + 1; });
-          });
-
-          const softFreq: Record<string, number> = {};
-          careers.forEach((c) => {
-            let skills: string[] = [];
-            try { skills = JSON.parse(c.essentialSoftSkills || '[]'); } catch {}
-            skills.forEach((s) => { softFreq[s] = (softFreq[s] || 0) + 1; });
-          });
-
-          const techBarData = Object.entries(techFreq)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 10)
-            .map(([skill, count]) => ({ skill: skill.length > 20 ? skill.slice(0, 18) + '…' : skill, count }));
-
-          const softBarData = Object.entries(softFreq)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 10)
-            .map(([skill, count]) => ({ skill: skill.length > 20 ? skill.slice(0, 18) + '…' : skill, count }));
-
           if (techBarData.length === 0 && softBarData.length === 0) return null;
 
           const SkillTooltip = ({ active, payload, label }: any) => {
@@ -746,4 +759,6 @@ export default function CareerComparisonVisualizer({
       </div>
     </div>
   );
-}
+});
+
+export default CareerComparisonVisualizer;

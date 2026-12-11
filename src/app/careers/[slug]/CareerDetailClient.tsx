@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import VideoModal from '@/components/VideoModal';
-import BookingModal from '@/components/BookingModal';
-import ShadowingAuthGate from '@/components/ShadowingAuthGate';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
 import { getCareerCategoryBadgeClass } from '@/lib/categoryBadge';
+
+const VideoModal = dynamic(() => import('@/components/VideoModal'), { ssr: false });
+const BookingModal = dynamic(() => import('@/components/BookingModal'), { ssr: false });
+const ShadowingAuthGate = dynamic(() => import('@/components/ShadowingAuthGate'), { ssr: false });
 import {
   Compass,
   ArrowLeft,
@@ -112,21 +114,28 @@ export default function CareerDetailClient({
   const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/auth/me');
+      const res = await fetch('/api/auth/me', { signal });
       const data = await res.json();
-      setAuthUser(data.user ?? null);
-    } catch {
+      if (!signal?.aborted) {
+        setAuthUser(data.user ?? null);
+      }
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       setAuthUser(null);
     } finally {
-      setAuthChecked(true);
+      if (!signal?.aborted) {
+        setAuthChecked(true);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
-    checkAuth();
-  }, []);
+    const controller = new AbortController();
+    checkAuth(controller.signal);
+    return () => controller.abort();
+  }, [checkAuth]);
   const [selectedMentor, setSelectedMentor] = useState<any | null>(null);
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -154,34 +163,45 @@ export default function CareerDetailClient({
     }
   }, [career.slug]);
 
-  // Safe parsing helper
-  const parseJsonArray = (data: any, fallback: string[] = []): string[] => {
-    if (!data) return fallback;
-    if (Array.isArray(data)) return data;
-    try {
-      return JSON.parse(data);
-    } catch (e) {
-      return fallback;
-    }
-  };
-
-  const responsibilities = parseJsonArray(career.dailyResponsibilities, [
-    'Design and implement robust architectural solutions',
-    'Collaborate with cross-functional team members',
-  ]);
-  const techSkills = parseJsonArray(career.essentialTechSkills, ['Technical Foundations']);
-  const softSkills = parseJsonArray(career.essentialSoftSkills, ['Communication', 'Critical Thinking']);
-  const tools = parseJsonArray(career.toolsAndTechnologies, ['Industry Standard Tools']);
-  const advantages = parseJsonArray(career.advantages, ['High intellectual engagement']);
-  const disadvantages = parseJsonArray(career.disadvantages, ['Demanding continuous learning']);
-  const roadmapStages = parseJsonArray(career.careerProgressionRoadmap, [
-    'Junior Role (1-2 yrs)',
-    'Mid-Level (3-5 yrs)',
-    'Senior (5-8 yrs)',
-    'Leadership / Staff (8+ yrs)',
-  ]);
-
-  const timelineEvents = parseDayInLifeTimeline(career.dayInLife);
+  // Safe parsing helper (memoized per career)
+  const {
+    responsibilities,
+    techSkills,
+    softSkills,
+    tools,
+    advantages,
+    disadvantages,
+    roadmapStages,
+    timelineEvents,
+  } = useMemo(() => {
+    const parseJsonArray = (data: any, fallback: string[] = []): string[] => {
+      if (!data) return fallback;
+      if (Array.isArray(data)) return data;
+      try {
+        return JSON.parse(data);
+      } catch {
+        return fallback;
+      }
+    };
+    return {
+      responsibilities: parseJsonArray(career.dailyResponsibilities, [
+        'Design and implement robust architectural solutions',
+        'Collaborate with cross-functional team members',
+      ]),
+      techSkills: parseJsonArray(career.essentialTechSkills, ['Technical Foundations']),
+      softSkills: parseJsonArray(career.essentialSoftSkills, ['Communication', 'Critical Thinking']),
+      tools: parseJsonArray(career.toolsAndTechnologies, ['Industry Standard Tools']),
+      advantages: parseJsonArray(career.advantages, ['High intellectual engagement']),
+      disadvantages: parseJsonArray(career.disadvantages, ['Demanding continuous learning']),
+      roadmapStages: parseJsonArray(career.careerProgressionRoadmap, [
+        'Junior Role (1-2 yrs)',
+        'Mid-Level (3-5 yrs)',
+        'Senior (5-8 yrs)',
+        'Leadership / Staff (8+ yrs)',
+      ]),
+      timelineEvents: parseDayInLifeTimeline(career.dayInLife),
+    };
+  }, [career]);
 
   const handleToggleSave = async () => {
     try {
@@ -686,6 +706,8 @@ export default function CareerDetailClient({
                       <img
                         src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`}
                         alt={video.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-black/40 group-hover:bg-black/25 flex items-center justify-center transition-colors">
@@ -1116,18 +1138,22 @@ export default function CareerDetailClient({
       )}
 
       {/* Video Modal */}
-      <VideoModal
-        video={selectedVideo}
-        isOpen={!!selectedVideo}
-        onClose={() => setSelectedVideo(null)}
-      />
+      {selectedVideo && (
+        <VideoModal
+          video={selectedVideo}
+          isOpen={!!selectedVideo}
+          onClose={() => setSelectedVideo(null)}
+        />
+      )}
 
       {/* Booking Modal */}
-      <BookingModal
-        mentor={selectedMentor}
-        isOpen={!!selectedMentor}
-        onClose={() => setSelectedMentor(null)}
-      />
+      {selectedMentor && (
+        <BookingModal
+          mentor={selectedMentor}
+          isOpen={!!selectedMentor}
+          onClose={() => setSelectedMentor(null)}
+        />
+      )}
     </div>
   );
 }

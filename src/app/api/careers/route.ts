@@ -2,10 +2,27 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { logger, formatError } from '@/lib/logger';
+import { getOrSetServerCache } from '@/lib/serverCache';
 
 export const dynamic = 'force-dynamic';
 
 const log = logger('API:Careers');
+
+const CARD_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  category: true,
+  industry: true,
+  shortDescription: true,
+  iconName: true,
+  entrySalaryMin: true,
+  seniorSalaryMax: true,
+  workLifeBalance: true,
+  technicalComplexity: true,
+  futureDemandScore: true,
+  featured: true,
+} as const;
 
 export async function GET(req: Request) {
   const start = Date.now();
@@ -14,6 +31,7 @@ export async function GET(req: Request) {
     const category = searchParams.get('category');
     const search = searchParams.get('search');
     const featured = searchParams.get('featured');
+    const fields = searchParams.get('fields');
 
     const where: any = {};
 
@@ -33,12 +51,24 @@ export async function GET(req: Request) {
       ];
     }
 
-    const careers = await prisma.career.findMany({
-      where,
-      orderBy: { title: 'asc' },
-    });
+    const loadCareers = () =>
+      prisma.career.findMany({
+        where,
+        ...(fields === 'card' ? { select: CARD_SELECT } : {}),
+        orderBy: { title: 'asc' },
+      });
 
-    const user = await getCurrentUser();
+    const [careers, user] = await Promise.all([
+      search
+        ? loadCareers()
+        : getOrSetServerCache(
+            `careers:cat=${category || 'All'}:feat=${featured || 'false'}:fields=${fields || 'full'}`,
+            30000,
+            loadCareers,
+          ),
+      getCurrentUser(),
+    ]);
+
     let savedSlugs: string[] = [];
     if (user) {
       const saved = await prisma.savedCareer.findMany({

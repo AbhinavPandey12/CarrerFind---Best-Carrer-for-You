@@ -12,8 +12,11 @@ const HEARTBEAT_INTERVAL_MS = 20000;
  */
 export default function AnalyticsTracker() {
   const pathname = usePathname();
+  const pathnameRef = useRef<string>(pathname);
   const lastFlushRef = useRef<number>(Date.now());
   const isFirstMountRef = useRef<boolean>(true);
+
+  pathnameRef.current = pathname;
 
   const flushActiveDuration = (useBeacon = false) => {
     const now = Date.now();
@@ -22,7 +25,7 @@ export default function AnalyticsTracker() {
     if (deltaSec > 0) {
       sendRetentionHeartbeat({
         type: 'session_heartbeat',
-        route: pathname,
+        route: pathnameRef.current,
         durationDeltaSec: Math.min(deltaSec, 300),
         useBeacon,
       });
@@ -80,7 +83,7 @@ export default function AnalyticsTracker() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [pathname]);
+  }, []);
 
   return null;
 }

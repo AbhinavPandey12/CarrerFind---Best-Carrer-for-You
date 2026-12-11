@@ -1,8 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import CareerCard from '@/components/CareerCard';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
+import {
+  useDebouncedValue,
+  useIncrementalSlice,
+  cachedFetchJson,
+  invalidateFetchCache,
+} from '@/lib/perf';
 import {
   Compass,
   Search,
@@ -30,6 +36,7 @@ function CareersContent() {
   const [loading, setLoading] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const debouncedSearchTerm = useDebouncedValue(searchTerm, 250);
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [minSalary, setMinSalary] = useState<number>(0);
   const [minWorkLife, setMinWorkLife] = useState<number>(0);
@@ -50,42 +57,51 @@ function CareersContent() {
     'Emerging & Other Careers',
   ];
 
-  const fetchCareers = async () => {
+  const fetchCareers = useCallback(async (signal?: AbortSignal) => {
     try {
       setLoading(true);
       setFetchError(null);
       const url = new URL('/api/careers', window.location.origin);
+      url.searchParams.set('fields', 'card');
       if (selectedCategory !== 'All') {
         url.searchParams.set('category', selectedCategory);
       }
-      if (searchTerm) {
-        url.searchParams.set('search', searchTerm);
+      if (debouncedSearchTerm) {
+        url.searchParams.set('search', debouncedSearchTerm);
       }
 
-      const res = await fetch(url.toString());
-      const data = await res.json();
+      const data = await cachedFetchJson<{ careers?: any[]; savedSlugs?: string[] }>(
+        url.toString(),
+        { ttlMs: 30000, signal },
+      );
+      if (signal?.aborted) return;
       setCareers(data.careers || []);
       setSavedSlugs(data.savedSlugs || []);
       track('careers_filter_applied', {
         category: selectedCategory,
-        search: searchTerm || undefined,
+        search: debouncedSearchTerm || undefined,
         minSalary,
         minWorkLife,
         resultCount: data.careers?.length || 0,
       });
     } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       setFetchError('Failed to load careers. Please refresh or try again.');
       trackError(e, { component: 'CareersPage', action: 'fetchCareers' });
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  };
+  }, [selectedCategory, debouncedSearchTerm, minSalary, minWorkLife]);
 
   useEffect(() => {
-    fetchCareers();
-  }, [selectedCategory, searchTerm]);
+    const controller = new AbortController();
+    fetchCareers(controller.signal);
+    return () => controller.abort();
+  }, [fetchCareers]);
 
-  const handleToggleSave = async (slug: string) => {
+  const handleToggleSave = useCallback(async (slug: string) => {
     try {
       const res = await fetch('/api/careers/save', {
         method: 'POST',
@@ -93,8 +109,9 @@ function CareersContent() {
         body: JSON.stringify({ careerSlug: slug }),
       });
       const data = await res.json();
+      invalidateFetchCache('/api/careers');
       if (data.saved) {
-        setSavedSlugs((prev) => [...prev, slug]);
+        setSavedSlugs((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
         track('career_saved', { slug });
       } else {
         setSavedSlugs((prev) => prev.filter((s) => s !== slug));
@@ -103,13 +120,22 @@ function CareersContent() {
     } catch (e: any) {
       trackError(e, { component: 'CareersPage', action: 'handleToggleSave', slug });
     }
-  };
+  }, []);
 
-  const filteredCareers = careers.filter((c) => {
-    if (minSalary > 0 && c.seniorSalaryMax < minSalary) return false;
-    if (minWorkLife > 0 && c.workLifeBalance < minWorkLife) return false;
-    return true;
-  });
+  const savedSet = useMemo(() => new Set(savedSlugs), [savedSlugs]);
+
+  const filteredCareers = useMemo(
+    () =>
+      careers.filter((c) => {
+        if (minSalary > 0 && c.seniorSalaryMax < minSalary) return false;
+        if (minWorkLife > 0 && c.workLifeBalance < minWorkLife) return false;
+        return true;
+      }),
+    [careers, minSalary, minWorkLife],
+  );
+
+  const { visibleItems: visibleCareers, hasMore: hasMoreCareers, sentinelRef } =
+    useIncrementalSlice(filteredCareers, 24);
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16 py-10 sm:py-16 space-y-8">
@@ -231,7 +257,7 @@ function CareersContent() {
             <span>{fetchError}</span>
           </div>
           <button
-            onClick={fetchCareers}
+            onClick={() => fetchCareers()}
             className="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-semibold"
           >
             Retry
@@ -265,16 +291,19 @@ function CareersContent() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
-          {filteredCareers.map((career) => (
-            <CareerCard
-              key={career.slug}
-              career={career}
-              isSaved={savedSlugs.includes(career.slug)}
-              onToggleSave={handleToggleSave}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+            {visibleCareers.map((career) => (
+              <CareerCard
+                key={career.slug}
+                career={career}
+                isSaved={savedSet.has(career.slug)}
+                onToggleSave={handleToggleSave}
+              />
+            ))}
+          </div>
+          {hasMoreCareers && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
+        </>
       )}
     </div>
   );

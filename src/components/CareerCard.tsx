@@ -131,7 +131,7 @@ const iconMap: Record<string, any> = {
   Dumbbell,
 };
 
-export default function CareerCard({ career, isSaved = false, onToggleSave }: CareerCardProps) {
+const CareerCard = React.memo(function CareerCard({ career, isSaved = false, onToggleSave }: CareerCardProps) {
   const IconComponent = iconMap[career.iconName] || Briefcase;
 
   return (
@@ -245,4 +245,6 @@ export default function CareerCard({ career, isSaved = false, onToggleSave }: Ca
       </div>
     </div>
   );
-}
+});
+
+export default CareerCard;

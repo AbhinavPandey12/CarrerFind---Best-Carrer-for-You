@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { track, trackError, trackTabClick } from '@/lib/telemetry';
+import { throttleRaf } from '@/lib/perf';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import {
   Compass,
@@ -75,18 +76,23 @@ export default function Navbar() {
   const hamburgerRef = useRef<HTMLButtonElement>(null);
 
   /* ─── Data Fetching ─────────────────────────────────────────── */
-  const fetchUser = useCallback(async () => {
+  const fetchUser = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch('/api/auth/me');
+      const res = await fetch('/api/auth/me', { signal });
       const data = await res.json();
-      setCurrentUser(data.user ?? null);
+      if (!signal?.aborted) {
+        setCurrentUser(data.user ?? null);
+      }
     } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       trackError(e, { component: 'Navbar', action: 'fetchUser' });
     }
   }, []);
 
   useEffect(() => {
-    fetchUser();
+    const controller = new AbortController();
+    fetchUser(controller.signal);
+    return () => controller.abort();
   }, [pathname, fetchUser]);
 
   /* ─── Close menus on route change ──────────────────────────── */
@@ -97,13 +103,16 @@ export default function Navbar() {
 
   /* ─── Auto-close mobile drawer when resizing to desktop ────── */
   useEffect(() => {
-    const handleResize = () => {
+    const handleResize = throttleRaf(() => {
       if (window.innerWidth >= 1024) {
         setMobileMenuOpen(false);
       }
-    };
+    });
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      handleResize.cancel();
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
   /* ─── Keyboard & outside-click accessibility ────────────────── */
@@ -185,7 +194,7 @@ export default function Navbar() {
     return 'Dashboard';
   };
 
-  const getRoleMeta = () => {
+  const roleMeta = useMemo(() => {
     if (currentUser?.role === 'MENTOR') {
       return {
         label: 'Mentor',
@@ -211,9 +220,7 @@ export default function Navbar() {
       iconBgClass: 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40',
       buttonClass: 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30',
     };
-  };
-
-  const roleMeta = getRoleMeta();
+  }, [currentUser?.role]);
   const RoleIcon = roleMeta.Icon;
 
   /** Exact match for single-segment roots, prefix match for sub-pages */
