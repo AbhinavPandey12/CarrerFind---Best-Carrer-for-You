@@ -272,7 +272,11 @@ export default function Navbar() {
                     : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
                 }`;
                 const handleClick = () =>
-                  trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href });
+                  trackTabClick(link.tabKey, link.name, {
+                    tabCategory: 'navigation',
+                    route: link.href,
+                    useBeacon: Boolean(link.external),
+                  });
 
                 return link.external ? (
                   <a
@@ -567,7 +571,11 @@ export default function Navbar() {
                   }`;
                   const handleMobileClick = () => {
                     setMobileMenuOpen(false);
-                    trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href });
+                    trackTabClick(link.tabKey, link.name, {
+                      tabCategory: 'navigation',
+                      route: link.href,
+                      useBeacon: Boolean(link.external),
+                    });
                   };
 
                   return link.external ? (

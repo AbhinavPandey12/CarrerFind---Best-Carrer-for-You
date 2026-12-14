@@ -37,8 +37,9 @@ function postAnalytics(payload: Record<string, unknown>, useBeacon = false): voi
     const body = JSON.stringify(payload);
     if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const blob = new Blob([body], { type: 'application/json' });
-      navigator.sendBeacon('/api/analytics/track', blob);
-      return;
+      if (navigator.sendBeacon('/api/analytics/track', blob)) {
+        return;
+      }
     }
     fetch('/api/analytics/track', {
       method: 'POST',
@@ -76,7 +77,7 @@ export function track(event: string, properties?: Record<string, unknown>): void
 export function trackTabClick(
   tabKey: string,
   tabLabel: string,
-  options?: { tabCategory?: string; route?: string },
+  options?: { tabCategory?: string; route?: string; useBeacon?: boolean },
 ): void {
   if (typeof window === 'undefined') return;
   const route = options?.route || window.location.pathname || '/';
@@ -84,14 +85,17 @@ export function trackTabClick(
   const sessionToken = getSessionToken();
 
   track('tab_clicked', { tabKey, tabLabel, tabCategory, route });
-  postAnalytics({
-    type: 'tab_click',
-    sessionToken,
-    tabKey,
-    tabLabel,
-    tabCategory,
-    route,
-  });
+  postAnalytics(
+    {
+      type: 'tab_click',
+      sessionToken,
+      tabKey,
+      tabLabel,
+      tabCategory,
+      route,
+    },
+    Boolean(options?.useBeacon),
+  );
 }
 
 /**

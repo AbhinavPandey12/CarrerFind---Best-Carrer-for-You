@@ -162,6 +162,7 @@ async function seedAnalytics(options = { force: false }) {
     { tabKey: 'nav_day_in_life', tabLabel: 'Day in the Life', tabCategory: 'navigation', route: '/videos', weight: 15 },
     { tabKey: 'nav_job_shadowing', tabLabel: 'Job Shadowing', tabCategory: 'navigation', route: '/shadowing', weight: 13 },
     { tabKey: 'nav_compare', tabLabel: 'Compare', tabCategory: 'navigation', route: '/student/compare', weight: 10 },
+    { tabKey: 'nav_build_resume', tabLabel: 'Build your Resume', tabCategory: 'navigation', route: 'https://resumebuilder-omega-nine.vercel.app/', weight: 11 },
     { tabKey: 'nav_student_dashboard', tabLabel: 'Student Dashboard', tabCategory: 'portal', route: '/student/dashboard', weight: 11 },
     { tabKey: 'nav_saved_watchlist', tabLabel: 'Saved & Watchlist', tabCategory: 'portal', route: '/student/saved', weight: 6 },
     { tabKey: 'career_tab_day-in-life', tabLabel: 'Career: A Day in the Life', tabCategory: 'career_detail', route: '/careers/ai-ml-engineer?tab=day-in-life', weight: 12 },
@@ -184,6 +185,7 @@ async function seedAnalytics(options = { force: false }) {
     { tabKey: 'career_tab_day-in-life', tabLabel: 'Career: A Day in the Life', tabCategory: 'career_detail', route: '/careers/ai-ml-engineer?tab=day-in-life', weight: 4 },
     { tabKey: 'nav_compare', tabLabel: 'Compare', tabCategory: 'navigation', route: '/student/compare', weight: 2 },
     { tabKey: 'nav_assessment', tabLabel: 'Assessment', tabCategory: 'navigation', route: '/assessment', weight: 2 },
+    { tabKey: 'nav_build_resume', tabLabel: 'Build your Resume', tabCategory: 'navigation', route: 'https://resumebuilder-omega-nine.vercel.app/', weight: 2 },
   ];
 
   function pickWeighted(items) {

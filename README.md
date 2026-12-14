@@ -41,7 +41,7 @@
    - [Module 4: Job Shadowing Marketplace & Conflict-Free Booking](#module-4-job-shadowing-marketplace--conflict-free-booking)
    - [Module 5: Student Hub & Progress Dashboard](#module-5-student-hub--progress-dashboard)
    - [Module 6: Multi-Career Comparative Evaluation Tool](#module-6-multi-career-comparative-evaluation-tool)
-   - [Module 7: Administration & Verification Cockpit](#module-7-administration--verification-cockpit)
+   - [Module 7: Administration, Analytics & Monitoring Cockpit](#module-7-administration-analytics--monitoring-cockpit)
    - [Module 8: Resume Builder Integration ("Build your Resume")](#module-8-resume-builder-integration-build-your-resume)
 7. [Verified API Route Specifications](#-verified-api-route-specifications)
 8. [Observability, Telemetry & Structured Logging](#-observability-telemetry--structured-logging)
@@ -91,7 +91,7 @@ Instead of forcing students and career switchers to rely on generic descriptions
   - **Top Skills Needed (Technical + Interpersonal)** with per-profession tag clouds and cross-career skill frequency distribution bar charts.
 - **Exhaustive 100-Profession Career Encyclopedia**: Spanning 14 modular datasets across industry domains (*Technology & AI, Business & Brand Management, Creative Arts & Cinema, Fashion & Modeling, Athletics & Sports Coaching, Law & Judiciary, Indian Sovereign Government & Civil Services, Railways & PSUs, Medicine, and Engineering*).
 - **High-Trust Job Shadowing Marketplace**: Facilitating virtual and on-site observation sessions with verified industry practitioners, protected by database transactions with collision detection to prevent double-booking.
-- **Resume Builder Integration ("Build your Resume")**: Create professional resumes effortlessly with our free, secure, and easy-to-use on-time resume builder. No sign-ups required. Choose from a variety of stunning templates, customize your resume, and download it instantly. 
+- **Resume Builder Integration ("Build your Resume")**: Direct top-level navigation tab in [`src/components/Navbar.tsx`](src/components/Navbar.tsx) linking users straight to our free, secure, and easy-to-use resume builder ([https://resumebuilder-omega-nine.vercel.app/](https://resumebuilder-omega-nine.vercel.app/)) — no sign-ups required, with customizable templates, instant download, and unload-safe beacon click analytics tracked alongside all other navigation tabs.
 
 ---
 
@@ -508,9 +508,10 @@ Every career in the encyclopedia is ranked from #1 to #100:
 
 ### MODULE 8: Resume Builder Integration ("Build your Resume")
 *External Destination: [`https://resumebuilder-omega-nine.vercel.app/`](https://resumebuilder-omega-nine.vercel.app/)*
-- **Direct Navigation Tab**: Exposed as the **"Build your Resume"** tab in both the desktop navigation bar and mobile slide-down menu inside [`src/components/Navbar.tsx`](src/components/Navbar.tsx).
-- **One-Click Redirection**: Clicking the tab navigates users directly to the Resume Builder web application (`https://resumebuilder-omega-nine.vercel.app/`).
-- **Click Telemetry**: Records navigation clicks via `trackTabClick('nav_build_resume', 'Build your Resume', { tabCategory: 'navigation', route: 'https://resumebuilder-omega-nine.vercel.app/' })` so administrators can monitor Resume Builder engagement alongside core CareerFind tabs.
+- **Direct Navigation Tab**: Exposed as the **"Build your Resume"** tab (`nav_build_resume`, category `navigation`) in both the desktop navigation bar and mobile slide-down menu inside [`src/components/Navbar.tsx`](src/components/Navbar.tsx).
+- **One-Click Redirection**: Clicking the tab navigates users directly to the companion Resume Builder web application (`https://resumebuilder-omega-nine.vercel.app/`).
+- **Unload-Safe Beacon Click Telemetry**: Invokes `trackTabClick('nav_build_resume', 'Build your Resume', { tabCategory: 'navigation', route: 'https://resumebuilder-omega-nine.vercel.app/', useBeacon: true })` from [`src/lib/telemetry.ts`](src/lib/telemetry.ts), dispatching via `navigator.sendBeacon` (with `fetch(..., { keepalive: true })` fallback) so every click is persisted to `POST /api/analytics/track` before the browser leaves CareerFind.
+- **Full Admin Analytics Parity**: Aggregated identically to all other primary navigation tabs inside [`/api/admin/analytics`](src/app/api/admin/analytics/route.ts) and [`AdminUserAnalyticsTab.tsx`](src/components/admin/AdminUserAnalyticsTab.tsx) (Student vs. Host/Mentor click splits, audience share %, unique user counts, top-tab leaderboards, daily click trends, CSV export, and realistic baseline data in [`prisma/seedAnalytics.js`](prisma/seedAnalytics.js)).
 
 ---
 
@@ -557,29 +558,41 @@ CareerFind features a unified observability architecture built for production de
 
 ### Client-Side Telemetry Implementation (`src/lib/telemetry.ts`)
 
-Lightweight, browser-safe telemetry utility:
+Lightweight, browser-safe telemetry utility backed by `POST /api/analytics/track`:
 ```ts
-import { track, trackError, measure, measureSync } from '@/lib/telemetry';
+import { track, trackTabClick, sendRetentionHeartbeat, trackError, measure } from '@/lib/telemetry';
 
-// 1. Track named events with custom metadata
+// 1. Track navigation/filter tab clicks (with optional unload-safe sendBeacon for external links)
+trackTabClick('nav_build_resume', 'Build your Resume', {
+  tabCategory: 'navigation',
+  route: 'https://resumebuilder-omega-nine.vercel.app/',
+  useBeacon: true,
+});
+
+// 2. Track named events with custom metadata
 track('assessment_started', { totalSteps: 21 });
 track('compare_career_added', { slug: 'ai-ml-engineer' });
 
-// 2. Track errors with sanitized context
+// 3. Emit retention heartbeats & page views (used by AnalyticsTracker.tsx)
+sendRetentionHeartbeat({ type: 'page_view', route: '/careers', durationDeltaSec: 12 });
+
+// 4. Track errors with sanitized context (also forwarded to SystemLog)
 trackError(err, { component: 'CareerComparisonVisualizer', action: 'render' });
 
-// 3. Measure async execution duration
+// 5. Measure async execution duration
 const data = await measure('fetch_recommendations', () => fetchRecommendations());
 ```
 
 #### Event Catalog:
+- `tab_clicked`: Recorded for every primary nav link (including `Build your Resume`), portal link, career dossier tab, and discovery filter via `trackTabClick` -> `TabClickEvent`.
+- `session_start` / `session_heartbeat` / `page_view`: Emitted by [`AnalyticsTracker.tsx`](src/components/AnalyticsTracker.tsx) via `sendRetentionHeartbeat` -> `UserSession`.
 - `assessment_started`: Triggered when question 1 is answered.
 - `assessment_completed`: Emitted with `archetypeTitle` and recommendations count.
 - `assessment_restarted`: User resets assessment.
 - `compare_viewed`: Compare page accessed.
 - `compare_career_added` / `compare_career_removed`: Careers modified in comparison tool.
 - `booking_submitted` / `booking_confirmed`: Shadowing reservations.
-- `error_encountered`: Centralized client-side error capture.
+- `error_encountered`: Centralized client-side error capture (`SystemLog`).
 
 ### Server-Side Structured Leveled Logger (`src/lib/logger.ts`)
 
