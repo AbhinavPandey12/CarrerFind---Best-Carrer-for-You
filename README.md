@@ -91,7 +91,7 @@ Instead of forcing students and career switchers to rely on generic descriptions
   - **Top Skills Needed (Technical + Interpersonal)** with per-profession tag clouds and cross-career skill frequency distribution bar charts.
 - **Exhaustive 100-Profession Career Encyclopedia**: Spanning 14 modular datasets across industry domains (*Technology & AI, Business & Brand Management, Creative Arts & Cinema, Fashion & Modeling, Athletics & Sports Coaching, Law & Judiciary, Indian Sovereign Government & Civil Services, Railways & PSUs, Medicine, and Engineering*).
 - **High-Trust Job Shadowing Marketplace**: Facilitating virtual and on-site observation sessions with verified industry practitioners, protected by database transactions with collision detection to prevent double-booking.
-- **Resume Builder Integration ("Build your Resume")**: Create professional resumes effortlessly with our free, secure, and easy-to-use resume builder. No sign-ups required. Choose from a variety of stunning templates, customize your resume, and download it instantly. 
+- **Resume Builder Integration ("Build your Resume")**: Create professional resumes effortlessly with our free, secure, and easy-to-use on-time resume builder. No sign-ups required. Choose from a variety of stunning templates, customize your resume, and download it instantly. 
 
 ---
 
