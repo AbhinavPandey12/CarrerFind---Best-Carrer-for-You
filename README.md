@@ -42,6 +42,7 @@
    - [Module 5: Student Hub & Progress Dashboard](#module-5-student-hub--progress-dashboard)
    - [Module 6: Multi-Career Comparative Evaluation Tool](#module-6-multi-career-comparative-evaluation-tool)
    - [Module 7: Administration & Verification Cockpit](#module-7-administration--verification-cockpit)
+   - [Module 8: Resume Builder Integration ("Build your Resume")](#module-8-resume-builder-integration-build-your-resume)
 7. [Verified API Route Specifications](#-verified-api-route-specifications)
 8. [Observability, Telemetry & Structured Logging](#-observability-telemetry--structured-logging)
    - [Client-Side Telemetry Implementation (`src/lib/telemetry.ts`)](#client-side-telemetry-implementation-srclibtelemetryts)
@@ -90,6 +91,7 @@ Instead of forcing students and career switchers to rely on generic descriptions
   - **Top Skills Needed (Technical + Interpersonal)** with per-profession tag clouds and cross-career skill frequency distribution bar charts.
 - **Exhaustive 100-Profession Career Encyclopedia**: Spanning 14 modular datasets across industry domains (*Technology & AI, Business & Brand Management, Creative Arts & Cinema, Fashion & Modeling, Athletics & Sports Coaching, Law & Judiciary, Indian Sovereign Government & Civil Services, Railways & PSUs, Medicine, and Engineering*).
 - **High-Trust Job Shadowing Marketplace**: Facilitating virtual and on-site observation sessions with verified industry practitioners, protected by database transactions with collision detection to prevent double-booking.
+- **Resume Builder Integration ("Build your Resume")**: Direct top-level navigation tab in [`src/components/Navbar.tsx`](src/components/Navbar.tsx) linking users straight to the companion Resume Builder at [https://resumebuilder-omega-nine.vercel.app/](https://resumebuilder-omega-nine.vercel.app/).
 
 ---
 
@@ -501,6 +503,14 @@ Every career in the encyclopedia is ranked from #1 to #100:
 - **Tab 2 — User Directory & Retention**: Searchable, role-filterable (`ALL`, `STUDENT`, `MENTOR`, `ADMIN`), sortable table displaying each user's Sessions, Tab Clicks, Avg Session Time, Retention Period (days), Most Clicked Tab, and Last Active date.
 - **Tab 3 — Monitoring & Maintenance**: Live SQLite latency ping, server uptime, Node version, Heap/RSS memory, Database Inventory Counts (Users, Students, Verified Mentors, Careers, Curated Videos, Assessments, Shadow Bookings, Open Host Slots, Safety Reports), Platform Integrity Audits (hosts with 0 open slots, careers missing videos, stale pending bookings, unresolved errors), filterable System Diagnostic & Error Logs (`ALL`, `ERROR`, `WARN`, `INFO`), and maintenance actions (*Run Health Check*, *Cleanup Stale Bookings*, *Clear Resolved*, *Mark Resolved*, *Audit JSON* export).
 - **Tabs 4–6 — Mentor Verification, Shadow Bookings & Safety Reports**: Approve or reject pending host applications with notes, oversee platform shadowing bookings, and resolve or dismiss safety & content reports.
+
+---
+
+### MODULE 8: Resume Builder Integration ("Build your Resume")
+*External Destination: [`https://resumebuilder-omega-nine.vercel.app/`](https://resumebuilder-omega-nine.vercel.app/)*
+- **Direct Navigation Tab**: Exposed as the **"Build your Resume"** tab in both the desktop navigation bar and mobile slide-down menu inside [`src/components/Navbar.tsx`](src/components/Navbar.tsx).
+- **One-Click Redirection**: Clicking the tab navigates users directly to the Resume Builder web application (`https://resumebuilder-omega-nine.vercel.app/`).
+- **Click Telemetry**: Records navigation clicks via `trackTabClick('nav_build_resume', 'Build your Resume', { tabCategory: 'navigation', route: 'https://resumebuilder-omega-nine.vercel.app/' })` so administrators can monitor Resume Builder engagement alongside core CareerFind tabs.
 
 ---
 

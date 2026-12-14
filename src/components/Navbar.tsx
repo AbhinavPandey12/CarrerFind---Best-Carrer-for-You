@@ -172,12 +172,23 @@ export default function Navbar() {
   };
 
   /* ─── Navigation links ──────────────────────────────────────── */
-  const navLinks = [
+  const navLinks: Array<{
+    name: string;
+    href: string;
+    tabKey: string;
+    external?: boolean;
+  }> = [
     { name: 'Explore Careers', href: '/careers', tabKey: 'nav_explore_careers' },
     { name: 'Assessment', href: '/assessment', tabKey: 'nav_assessment' },
     { name: 'Day in the Life', href: '/videos', tabKey: 'nav_day_in_life' },
     { name: 'Job Shadowing', href: '/shadowing', tabKey: 'nav_job_shadowing' },
     { name: 'Compare', href: '/student/compare', tabKey: 'nav_compare' },
+    {
+      name: 'Build your Resume',
+      href: 'https://resumebuilder-omega-nine.vercel.app/',
+      tabKey: 'nav_build_resume',
+      external: true,
+    },
   ];
 
   const getDashboardLink = () => {
@@ -254,18 +265,31 @@ export default function Navbar() {
             {/* Desktop Navigation Links (visible at 100% zoom on desktop/laptop) */}
             <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1">
               {navLinks.map((link) => {
-                const active = isLinkActive(link.href);
-                return (
+                const active = !link.external && isLinkActive(link.href);
+                const linkClassName = `px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  active
+                    ? 'text-white bg-white/[0.08] font-semibold'
+                    : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                }`;
+                const handleClick = () =>
+                  trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href });
+
+                return link.external ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={handleClick}
+                    className={linkClassName}
+                  >
+                    {link.name}
+                  </a>
+                ) : (
                   <NextLink
                     key={link.href}
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href })}
-                    className={`px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                      active
-                        ? 'text-white bg-white/[0.08] font-semibold'
-                        : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
-                    }`}
+                    onClick={handleClick}
+                    className={linkClassName}
                   >
                     {link.name}
                   </NextLink>
@@ -535,22 +559,35 @@ export default function Navbar() {
               {/* Main Nav Links */}
               <div className="space-y-1" role="list">
                 {navLinks.map((link) => {
-                  const active = isLinkActive(link.href);
-                  return (
+                  const active = !link.external && isLinkActive(link.href);
+                  const mobileLinkClassName = `flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    active
+                      ? 'text-white bg-white/[0.08] font-semibold'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  }`;
+                  const handleMobileClick = () => {
+                    setMobileMenuOpen(false);
+                    trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href });
+                  };
+
+                  return link.external ? (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      role="listitem"
+                      onClick={handleMobileClick}
+                      className={mobileLinkClassName}
+                    >
+                      {link.name}
+                    </a>
+                  ) : (
                     <NextLink
                       key={link.href}
                       href={link.href}
                       role="listitem"
                       aria-current={active ? 'page' : undefined}
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        trackTabClick(link.tabKey, link.name, { tabCategory: 'navigation', route: link.href });
-                      }}
-                      className={`flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                        active
-                          ? 'text-white bg-white/[0.08] font-semibold'
-                          : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
-                      }`}
+                      onClick={handleMobileClick}
+                      className={mobileLinkClassName}
                     >
                       {link.name}
                     </NextLink>
