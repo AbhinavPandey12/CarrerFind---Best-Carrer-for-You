@@ -185,7 +185,7 @@ export default function Navbar() {
     { name: 'Compare', href: '/student/compare', tabKey: 'nav_compare' },
     {
       name: 'Build your Resume',
-      href: 'https://resumebuilder-omega-nine.vercel.app/',
+      href: 'https://resumebuilder-omega-nine.vercel.app/builder',
       tabKey: 'nav_build_resume',
       external: true,
     },
