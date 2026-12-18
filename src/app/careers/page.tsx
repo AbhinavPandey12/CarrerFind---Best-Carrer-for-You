@@ -147,7 +147,7 @@ function CareersContent() {
             <span>Career Exploration Library</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Explore 70+ Modern Professions across All Fields
+            Explore 700+ Modern Professions across All Fields
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-2 max-w-2xl leading-relaxed">
             Unpack real daily responsibilities, salary spectrums, technical requirements, work-life balance ratings, and connect directly with mentors working in these roles.
