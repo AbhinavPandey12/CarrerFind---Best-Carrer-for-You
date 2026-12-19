@@ -161,6 +161,7 @@ export default function VideosPage() {
     { id: 'smart-buildings-energy-automation-consultant', title: 'Smart Buildings & Energy' },
     { id: 'ai-product-manager', title: 'AI Product Management' },
     { id: 'forward-deployed-engineer', title: 'Forward Deployed Engineer (FDE)' },
+    { id: 'content-creator', title: 'Social Media Influencer / Content Creator' },
     { id: 'doctor-physician', title: 'Inpatient Medicine' },
     { id: 'surgeon', title: 'Trauma & General Surgery' },
     { id: 'airline-pilot', title: 'Commercial Airline Cockpit' },
