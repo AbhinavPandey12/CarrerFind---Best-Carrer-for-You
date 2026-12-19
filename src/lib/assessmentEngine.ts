@@ -1248,8 +1248,20 @@ export function computeCareerRecommendations(
       whyMatch = `Directly fulfills your deep passion for clinical human healing, patient care, and frontline healthcare impact.`;
     } else if (sLower.includes('software') || sLower.includes('full-stack') || sLower.includes('developer')) {
       whyMatch = `Leverages your passion for deep coding, software architecture, and building powerful digital platforms.`;
-    } else if (sLower.includes('ai-engineer') || sLower.includes('ml-engineer') || sLower.includes('generative-ai')) {
+    } else if (sLower === 'applied-ai-engineer') {
+      whyMatch = `Bridges deep AI engineering with customer-facing execution — you help external engineering teams ship on your AI ("Did they ship it?").`;
+    } else if (sLower === 'forward-deployed-engineer') {
+      whyMatch = `Combines hands-on engineering with embedded on-site customer ownership, where success is measured by real adoption ("Does anyone use it?").`;
+    } else if (sLower === 'ai-engineer') {
+      whyMatch = `Fits your preference for building core AI systems inside your own product team ("Does it work?") with minimal customer-facing calls or travel.`;
+    } else if (sLower.includes('ml-engineer') || sLower.includes('generative-ai')) {
       whyMatch = `Aligns with your excitement for cutting-edge artificial intelligence, mathematical algorithms, and frontier intelligent systems.`;
+    } else if (sLower === 'director-of-photography') {
+      whyMatch = `Channels your visual eye and technical mastery of cameras, lenses, lighting, color, and mood across film sets and live concerts.`;
+    } else if (sLower === 'production-set-designer') {
+      whyMatch = `Turns your spatial imagination into physical worlds — leading art departments, sets, props, and concert stage designs.`;
+    } else if (sLower === 'director') {
+      whyMatch = `Reflects your creative leadership across film, shows, and live concerts — guiding vision, performances, staging, and final edits.`;
     } else if (sLower.includes('data-scientist')) {
       whyMatch = `Harmonizes your analytical rigor, statistical modeling aptitude, and passion for turning complex data into actionable insight.`;
     } else if (sLower === 'product-manager' || sLower === 'ai-product-manager') {
