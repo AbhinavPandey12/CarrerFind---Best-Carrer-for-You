@@ -337,7 +337,7 @@ module.exports = [
   },
   {
     slug: 'content-creator',
-    title: 'Tech & Media Content Creator / YouTuber',
+    title: 'Social Media/Tech/Youtube Content Creator/influencer',
     category: 'Creative & Media',
     industry: 'Creator Economy, Digital Media & Video Production',
     shortDescription: 'Produces engaging video documentaries, technical tutorials, and career insights for global online audiences.',
