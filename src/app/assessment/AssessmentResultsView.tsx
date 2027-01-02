@@ -94,6 +94,16 @@ export default function AssessmentResultsView({
 }: AssessmentResultsViewProps) {
   const { isLight, chartPalette } = useThemeMode();
 
+  const top4Slugs = useMemo(
+    () => (resultData.topCareers || []).slice(0, 4).map((c) => c.careerSlug).filter(Boolean),
+    [resultData.topCareers],
+  );
+
+  const compareTopMatchesHref =
+    top4Slugs.length > 0
+      ? `/student/compare?careers=${encodeURIComponent(top4Slugs.join(','))}`
+      : '/student/compare';
+
   const radarChartData = useMemo(() => {
     const characteristics = resultData.personalReview?.characteristicsList || [];
     return characteristics.map((c) => ({
@@ -296,7 +306,16 @@ export default function AssessmentResultsView({
               )}
             </button>
             <Link
-              href="/student/compare"
+              href={compareTopMatchesHref}
+              onClick={() => {
+                if (top4Slugs.length > 0 && typeof window !== 'undefined') {
+                  try {
+                    window.localStorage.setItem('careerfind_compare_careers', JSON.stringify(top4Slugs));
+                  } catch {
+                    // ignore storage errors
+                  }
+                }
+              }}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 flex items-center gap-1.5 transition-all"
             >
               <BarChart2 className="w-3.5 h-3.5" />

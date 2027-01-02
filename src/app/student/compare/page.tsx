@@ -1,21 +1,105 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import CareerComparisonVisualizer from '@/components/CareerComparisonVisualizer';
 import { track, trackError } from '@/lib/telemetry';
 import { cachedFetchJson } from '@/lib/perf';
 import { BarChart3, Compass } from 'lucide-react';
 import Link from 'next/link';
 
+const DEFAULT_COMPARE_SLUGS = ['ai-ml-engineer', 'forward-deployed-engineer', 'product-manager'];
+const COMPARE_STORAGE_KEY = 'careerfind_compare_careers';
+
+function readStoredCompareSlugs(): string[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(COMPARE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const valid = parsed.filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+    return valid.length > 0 ? Array.from(new Set(valid)).slice(0, 4) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCompareSlugs(slugs: string[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      COMPARE_STORAGE_KEY,
+      JSON.stringify(Array.from(new Set(slugs)).slice(0, 4)),
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function CompareContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   const [allCareers, setAllCareers] = useState<any[]>([]);
   const [comparedCareers, setComparedCareers] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const hasFetchedRef = useRef<boolean>(false);
+  const careersListRef = useRef<any[]>([]);
+
+  const applySelectionFromParams = useCallback(
+    (list: any[], shouldTrackView: boolean) => {
+      const careersParam = searchParams.get('careers');
+      const addSlug = searchParams.get('add');
+
+      let slugsToCompare: string[];
+      if (careersParam) {
+        const querySlugs = careersParam
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        slugsToCompare = Array.from(new Set(querySlugs)).slice(0, 4);
+      } else {
+        slugsToCompare = readStoredCompareSlugs() ?? [...DEFAULT_COMPARE_SLUGS];
+      }
+
+      if (addSlug && !slugsToCompare.includes(addSlug)) {
+        slugsToCompare.unshift(addSlug);
+      }
+
+      const uniqueSlugs = Array.from(new Set(slugsToCompare)).slice(0, 4);
+      const selected = uniqueSlugs
+        .map((slug) => list.find((c: any) => c.slug === slug))
+        .filter(Boolean);
+
+      const fallbackSelected = DEFAULT_COMPARE_SLUGS
+        .map((slug) => list.find((c: any) => c.slug === slug))
+        .filter(Boolean);
+      const resolved =
+        selected.length > 0
+          ? selected
+          : fallbackSelected.length > 0
+          ? fallbackSelected
+          : list.slice(0, 3);
+
+      setComparedCareers(resolved);
+      if (shouldTrackView) {
+        track('compare_viewed', { initialCount: resolved.length });
+      }
+      if (careersParam || addSlug) {
+        saveCompareSlugs(resolved.map((c: any) => c.slug));
+        router.replace('/student/compare', { scroll: false });
+      }
+    },
+    [searchParams, router],
+  );
 
   useEffect(() => {
+    if (hasFetchedRef.current) {
+      applySelectionFromParams(careersListRef.current, false);
+      return;
+    }
+
     const controller = new AbortController();
     const fetchCareers = async () => {
       try {
@@ -26,18 +110,10 @@ function CompareContent() {
         });
         if (controller.signal.aborted) return;
         const list = data.careers || [];
+        careersListRef.current = list;
+        hasFetchedRef.current = true;
         setAllCareers(list);
-
-        const addSlug = searchParams.get('add');
-        const slugsToCompare = ['ai-ml-engineer', 'forward-deployed-engineer', 'product-manager'];
-
-        if (addSlug && !slugsToCompare.includes(addSlug)) {
-          slugsToCompare.unshift(addSlug);
-        }
-
-        const selected = list.filter((c: any) => slugsToCompare.slice(0, 4).includes(c.slug));
-        setComparedCareers(selected.length >= 2 ? selected : list.slice(0, 3));
-        track('compare_viewed', { initialCount: selected.length });
+        applySelectionFromParams(list, true);
       } catch (e: any) {
         if (e?.name === 'AbortError') return;
         trackError(e, { component: 'ComparePage', action: 'fetchCareers' });
@@ -50,7 +126,7 @@ function CompareContent() {
     };
     fetchCareers();
     return () => controller.abort();
-  }, [searchParams]);
+  }, [applySelectionFromParams]);
 
   const handleAddCareer = useCallback((slug: string) => {
     setComparedCareers((prev) => {
@@ -58,22 +134,30 @@ function CompareContent() {
       const target = allCareers.find((c) => c.slug === slug);
       if (!target) return prev;
       track('compare_career_added', { slug });
-      return [...prev, target];
+      const next = [...prev, target];
+      saveCompareSlugs(next.map((c) => c.slug));
+      return next;
     });
   }, [allCareers]);
 
   const handleRemoveCareer = useCallback((slug: string) => {
     track('compare_career_removed', { slug });
-    setComparedCareers((prev) => prev.filter((c) => c.slug !== slug));
+    setComparedCareers((prev) => {
+      const next = prev.filter((c) => c.slug !== slug);
+      saveCompareSlugs(next.map((c) => c.slug));
+      return next;
+    });
   }, []);
 
   const handleReplaceCareer = useCallback((oldSlug: string, newSlug: string) => {
     const target = allCareers.find((c) => c.slug === newSlug);
     if (!target) return;
     track('compare_career_replaced', { oldSlug, newSlug });
-    setComparedCareers((prev) =>
-      prev.map((c) => (c.slug === oldSlug ? target : c))
-    );
+    setComparedCareers((prev) => {
+      const next = prev.map((c) => (c.slug === oldSlug ? target : c));
+      saveCompareSlugs(next.map((c) => c.slug));
+      return next;
+    });
   }, [allCareers]);
 
   return (
