@@ -8,7 +8,12 @@ import { cachedFetchJson } from '@/lib/perf';
 import { BarChart3, Compass } from 'lucide-react';
 import Link from 'next/link';
 
-const DEFAULT_COMPARE_SLUGS = ['ai-ml-engineer', 'forward-deployed-engineer', 'product-manager'];
+const DEFAULT_COMPARE_SLUGS = [
+  'ai-engineer',
+  'ml-engineer',
+  'ai-product-manager',
+  'forward-deployed-engineer',
+];
 const COMPARE_STORAGE_KEY = 'careerfind_compare_careers';
 
 function readStoredCompareSlugs(): string[] | null {

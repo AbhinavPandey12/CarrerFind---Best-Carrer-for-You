@@ -188,6 +188,20 @@ export default function AssessmentPage() {
         throw new Error(data.error || 'Failed to calculate recommendations');
       }
 
+      const top4Slugs = Array.isArray(data.topCareers)
+        ? data.topCareers
+            .slice(0, 4)
+            .map((c: { careerSlug?: string }) => c.careerSlug)
+            .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+        : [];
+      if (top4Slugs.length > 0 && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('careerfind_compare_careers', JSON.stringify(top4Slugs));
+        } catch {
+          // ignore storage errors
+        }
+      }
+
       setResultData({
         archetypeTitle: data.archetypeTitle,
         archetypeSubtitle: data.archetypeSubtitle,
