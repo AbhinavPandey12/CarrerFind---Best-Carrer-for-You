@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { track, trackError } from '@/lib/telemetry';
+import { getCompareStorageScope, saveCompareState } from '@/lib/compareStorage';
 import {
   ASSESSMENT_QUESTIONS,
   AssessmentAnswerState,
@@ -194,12 +195,13 @@ export default function AssessmentPage() {
             .map((c: { careerSlug?: string }) => c.careerSlug)
             .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
         : [];
-      if (top4Slugs.length > 0 && typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem('careerfind_compare_careers', JSON.stringify(top4Slugs));
-        } catch {
-          // ignore storage errors
-        }
+      if (top4Slugs.length > 0) {
+        const scope = getCompareStorageScope(data.userId ?? null);
+        const assessmentKey =
+          typeof data.savedResultId === 'string' && data.savedResultId
+            ? data.savedResultId
+            : `${scope}-${Date.now()}`;
+        saveCompareState(scope, { assessmentKey, selectedSlugs: top4Slugs });
       }
 
       setResultData({

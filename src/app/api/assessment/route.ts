@@ -7,6 +7,70 @@ import { getOrSetServerCache } from '@/lib/serverCache';
 
 const log = logger('API:Assessment');
 
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser?.id) {
+      return NextResponse.json({
+        authenticated: false,
+        userId: null,
+        latestAssessmentId: null,
+        topCareerSlugs: [],
+      });
+    }
+
+    const latest = await prisma.assessmentResult.findFirst({
+      where: { userId: currentUser.id },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, recommendedCareers: true },
+    });
+
+    let topCareerSlugs: string[] = [];
+    if (latest?.recommendedCareers) {
+      try {
+        const parsed = JSON.parse(latest.recommendedCareers);
+        if (Array.isArray(parsed)) {
+          topCareerSlugs = parsed
+            .slice(0, 4)
+            .map((c: { careerSlug?: unknown }) => c?.careerSlug)
+            .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0);
+        }
+      } catch {
+        topCareerSlugs = [];
+      }
+    }
+
+    return NextResponse.json({
+      authenticated: true,
+      userId: currentUser.id,
+      latestAssessmentId: latest?.id ?? null,
+      topCareerSlugs,
+    });
+  } catch (error: unknown) {
+    if (
+      error instanceof Error &&
+      (error.message?.includes('Dynamic server usage') ||
+        (error as { digest?: string })?.digest === 'DYNAMIC_SERVER_USAGE')
+    ) {
+      throw error;
+    }
+    log.error('Assessment GET: failed to fetch latest assessment', {
+      error: formatError(error),
+    });
+    return NextResponse.json(
+      {
+        authenticated: false,
+        userId: null,
+        latestAssessmentId: null,
+        topCareerSlugs: [],
+      },
+      { status: 500 },
+    );
+  }
+}
+
 export async function POST(req: Request) {
   const start = Date.now();
   try {
@@ -82,6 +146,7 @@ export async function POST(req: Request) {
       allCareers: recommendation.allCareers,
       personalReview: recommendation.personalReview,
       savedResultId,
+      userId: currentUser?.id ?? null,
     });
   } catch (error: unknown) {
     log.error('Assessment POST: unhandled error', {

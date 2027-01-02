@@ -5,41 +5,20 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import CareerComparisonVisualizer from '@/components/CareerComparisonVisualizer';
 import { track, trackError } from '@/lib/telemetry';
 import { cachedFetchJson } from '@/lib/perf';
+import {
+  DEFAULT_COMPARE_SLUGS,
+  getCompareStorageScope,
+  readCompareState,
+  saveCompareState,
+} from '@/lib/compareStorage';
 import { BarChart3, Compass } from 'lucide-react';
 import Link from 'next/link';
 
-const DEFAULT_COMPARE_SLUGS = [
-  'ai-engineer',
-  'ml-engineer',
-  'ai-product-manager',
-  'forward-deployed-engineer',
-];
-const COMPARE_STORAGE_KEY = 'careerfind_compare_careers';
-
-function readStoredCompareSlugs(): string[] | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(COMPARE_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    const valid = parsed.filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
-    return valid.length > 0 ? Array.from(new Set(valid)).slice(0, 4) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveCompareSlugs(slugs: string[]) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(
-      COMPARE_STORAGE_KEY,
-      JSON.stringify(Array.from(new Set(slugs)).slice(0, 4)),
-    );
-  } catch {
-    // ignore storage errors
-  }
+interface LatestAssessmentInfo {
+  authenticated: boolean;
+  userId: string | null;
+  latestAssessmentId: string | null;
+  topCareerSlugs: string[];
 }
 
 function CompareContent() {
@@ -51,21 +30,58 @@ function CompareContent() {
   const [loading, setLoading] = useState<boolean>(true);
   const hasFetchedRef = useRef<boolean>(false);
   const careersListRef = useRef<any[]>([]);
+  const assessmentInfoRef = useRef<LatestAssessmentInfo>({
+    authenticated: false,
+    userId: null,
+    latestAssessmentId: null,
+    topCareerSlugs: [],
+  });
+  const activeScopeRef = useRef<string>('guest');
+  const activeAssessmentKeyRef = useRef<string | null>(null);
 
   const applySelectionFromParams = useCallback(
-    (list: any[], shouldTrackView: boolean) => {
+    (list: any[], assessmentInfo: LatestAssessmentInfo, shouldTrackView: boolean) => {
+      const scope = getCompareStorageScope(assessmentInfo.userId);
+      activeScopeRef.current = scope;
+
+      const stored = readCompareState(scope);
       const careersParam = searchParams.get('careers');
       const addSlug = searchParams.get('add');
 
       let slugsToCompare: string[];
+      let resolvedAssessmentKey: string | null = null;
+
       if (careersParam) {
         const querySlugs = careersParam
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
         slugsToCompare = Array.from(new Set(querySlugs)).slice(0, 4);
+        resolvedAssessmentKey = assessmentInfo.authenticated
+          ? assessmentInfo.latestAssessmentId
+          : stored?.assessmentKey ?? `guest-${Date.now()}`;
+      } else if (assessmentInfo.authenticated) {
+        if (assessmentInfo.latestAssessmentId && assessmentInfo.topCareerSlugs.length > 0) {
+          resolvedAssessmentKey = assessmentInfo.latestAssessmentId;
+          if (stored && stored.assessmentKey === assessmentInfo.latestAssessmentId) {
+            slugsToCompare = [...stored.selectedSlugs];
+          } else {
+            slugsToCompare = [...assessmentInfo.topCareerSlugs];
+          }
+        } else {
+          resolvedAssessmentKey = null;
+          if (stored && stored.assessmentKey === null) {
+            slugsToCompare = [...stored.selectedSlugs];
+          } else {
+            slugsToCompare = [...DEFAULT_COMPARE_SLUGS];
+          }
+        }
+      } else if (stored) {
+        resolvedAssessmentKey = stored.assessmentKey;
+        slugsToCompare = [...stored.selectedSlugs];
       } else {
-        slugsToCompare = readStoredCompareSlugs() ?? [...DEFAULT_COMPARE_SLUGS];
+        resolvedAssessmentKey = null;
+        slugsToCompare = [...DEFAULT_COMPARE_SLUGS];
       }
 
       if (addSlug && !slugsToCompare.includes(addSlug)) {
@@ -87,12 +103,19 @@ function CompareContent() {
           ? fallbackSelected
           : list.slice(0, 3);
 
+      activeAssessmentKeyRef.current = resolvedAssessmentKey;
       setComparedCareers(resolved);
+
       if (shouldTrackView) {
         track('compare_viewed', { initialCount: resolved.length });
       }
+      if (careersParam || addSlug || (assessmentInfo.authenticated && assessmentInfo.latestAssessmentId)) {
+        saveCompareState(scope, {
+          assessmentKey: resolvedAssessmentKey,
+          selectedSlugs: resolved.map((c: any) => c.slug),
+        });
+      }
       if (careersParam || addSlug) {
-        saveCompareSlugs(resolved.map((c: any) => c.slug));
         router.replace('/student/compare', { scroll: false });
       }
     },
@@ -101,24 +124,46 @@ function CompareContent() {
 
   useEffect(() => {
     if (hasFetchedRef.current) {
-      applySelectionFromParams(careersListRef.current, false);
+      applySelectionFromParams(careersListRef.current, assessmentInfoRef.current, false);
       return;
     }
 
     const controller = new AbortController();
-    const fetchCareers = async () => {
+    const fetchCareersAndAssessment = async () => {
       try {
         setLoading(true);
-        const data = await cachedFetchJson<{ careers?: any[] }>('/api/careers', {
-          ttlMs: 30000,
-          signal: controller.signal,
-        });
+        const [careersData, assessmentData] = await Promise.all([
+          cachedFetchJson<{ careers?: any[] }>('/api/careers', {
+            ttlMs: 30000,
+            signal: controller.signal,
+          }),
+          fetch('/api/assessment', {
+            cache: 'no-store',
+            signal: controller.signal,
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ]);
         if (controller.signal.aborted) return;
-        const list = data.careers || [];
+
+        const list = careersData.careers || [];
+        const assessmentInfo: LatestAssessmentInfo = {
+          authenticated: Boolean(assessmentData?.authenticated),
+          userId: typeof assessmentData?.userId === 'string' ? assessmentData.userId : null,
+          latestAssessmentId:
+            typeof assessmentData?.latestAssessmentId === 'string'
+              ? assessmentData.latestAssessmentId
+              : null,
+          topCareerSlugs: Array.isArray(assessmentData?.topCareerSlugs)
+            ? assessmentData.topCareerSlugs
+            : [],
+        };
+
         careersListRef.current = list;
+        assessmentInfoRef.current = assessmentInfo;
         hasFetchedRef.current = true;
         setAllCareers(list);
-        applySelectionFromParams(list, true);
+        applySelectionFromParams(list, assessmentInfo, true);
       } catch (e: any) {
         if (e?.name === 'AbortError') return;
         trackError(e, { component: 'ComparePage', action: 'fetchCareers' });
@@ -129,7 +174,7 @@ function CompareContent() {
         }
       }
     };
-    fetchCareers();
+    fetchCareersAndAssessment();
     return () => controller.abort();
   }, [applySelectionFromParams]);
 
@@ -140,7 +185,10 @@ function CompareContent() {
       if (!target) return prev;
       track('compare_career_added', { slug });
       const next = [...prev, target];
-      saveCompareSlugs(next.map((c) => c.slug));
+      saveCompareState(activeScopeRef.current, {
+        assessmentKey: activeAssessmentKeyRef.current,
+        selectedSlugs: next.map((c) => c.slug),
+      });
       return next;
     });
   }, [allCareers]);
@@ -149,7 +197,10 @@ function CompareContent() {
     track('compare_career_removed', { slug });
     setComparedCareers((prev) => {
       const next = prev.filter((c) => c.slug !== slug);
-      saveCompareSlugs(next.map((c) => c.slug));
+      saveCompareState(activeScopeRef.current, {
+        assessmentKey: activeAssessmentKeyRef.current,
+        selectedSlugs: next.map((c) => c.slug),
+      });
       return next;
     });
   }, []);
@@ -160,7 +211,10 @@ function CompareContent() {
     track('compare_career_replaced', { oldSlug, newSlug });
     setComparedCareers((prev) => {
       const next = prev.map((c) => (c.slug === oldSlug ? target : c));
-      saveCompareSlugs(next.map((c) => c.slug));
+      saveCompareState(activeScopeRef.current, {
+        assessmentKey: activeAssessmentKeyRef.current,
+        selectedSlugs: next.map((c) => c.slug),
+      });
       return next;
     });
   }, [allCareers]);
